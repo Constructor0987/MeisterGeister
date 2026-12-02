@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <BaseIntermediateOutputPath>obj\Net10\</BaseIntermediateOutputPath>
-    <MSBuildProjectExtensionsPath>obj\Net10\</MSBuildProjectExtensionsPath>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>obj\</MSBuildProjectExtensionsPath>
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
@@ -16,7 +16,8 @@
     <ApplicationIcon>Images\Logos\MG_Icon.ico</ApplicationIcon>
     <ApplicationManifest>Properties\app.manifest</ApplicationManifest>
     <AppConfig>app.net10.config</AppConfig>
-    <OutputPath>bin\Net10\$(Configuration)\</OutputPath>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DefineConstants Condition="'$(Configuration)' == 'Debug'">$(DefineConstants);NO_JINGLE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
@@ -53,8 +54,6 @@
     <PackageReference Include="NVorbis" Version="0.10.5" />
     <PackageReference Include="Q42.HueApi" Version="3.15.5" />
     <PackageReference Include="Q42.HueApi.ColorConverters" Version="3.14.0" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.0" />
-    <PackageReference Include="System.Security.Permissions" Version="10.0.0" />
     <PackageReference Include="System.ComponentModel.Composition" Version="10.0.0" />
     <PackageReference Include="System.Data.OleDb" Version="10.0.0" />
     <PackageReference Include="ImpromptuInterface" Version="8.1.0" />
@@ -79,4 +78,7 @@
     <Reference Include="System.Windows.Controls.Layout.Toolkit" HintPath="$(PkgWPFToolkit)\lib\System.Windows.Controls.Layout.Toolkit.dll" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="rmdir /s /q &quot;$(ProjectDir)publish\$(TargetName)&quot;&#xD;&#xA;mkdir &quot;$(ProjectDir)publish\$(TargetName)&quot;&#xD;&#xA;xcopy /s /y &quot;$(TargetDir)&quot; &quot;$(ProjectDir)publish\$(TargetName)&quot;&#xD;&#xA;&#xD;&#xA;del &quot;$(ProjectDir)publish\$(TargetName)\Images\Karten\*.*&quot; /Q&#xD;&#xA;&#xD;&#xA;call &quot;C:\Program Files\7-Zip\7z.exe&quot; a -tzip &quot;$(ProjectDir)publish\$(TargetName).zip&quot; &quot;$(ProjectDir)publish\$(TargetName)&quot; -mx&#xD;&#xA;   &#xD;&#xA;copy &quot;$(TargetDir)Images\Karten\*.*&quot; &quot;$(ProjectDir)publish\$(TargetName)\Images\Karten\&quot;&#xD;&#xA;call &quot;C:\Program Files\7-Zip\7z.exe&quot; a -tzip &quot;$(ProjectDir)publish\Kartenpaket.zip&quot; &quot;$(ProjectDir)publish\$(TargetName)\Images&quot; -mx&#xD;&#xA;" />
+  </Target>
 </Project>

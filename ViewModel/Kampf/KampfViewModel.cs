@@ -72,6 +72,13 @@ namespace MeisterGeister.ViewModel.Kampf
             if (bodenplan == null)
                 return;
 
+            if (bodenplan.SpielerScreenWindow != null)
+            {
+                bodenplan.SpielerScreenWindow.Close();
+                bodenplan.SpielerScreenWindow = null;
+            }
+            bodenplan.SpielerScreenActive = false;
+
             if (bodenplan.KampfWindow != null)
             {
                 bodenplan.KampfWindow.Tag = true;

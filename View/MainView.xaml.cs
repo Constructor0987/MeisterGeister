@@ -37,6 +37,9 @@ using Q42.HueApi.Models.Groups;
 using Newtonsoft.Json;
 using Q42.HueApi.Models;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using Microsoft.Win32.SafeHandles;
 
 namespace MeisterGeister.View
 {
@@ -69,6 +72,7 @@ namespace MeisterGeister.View
         private readonly Dictionary<ToolViewModelBase, Window> floatingToolWindows = new Dictionary<ToolViewModelBase, Window>();
         private readonly HashSet<ToolViewModelBase> floatingToolDrags = new HashSet<ToolViewModelBase>();
         private Point tabDragStart;
+        private Point tabDragHotspot;
         private ToolViewModelBase tabDragTool;
 
         #endregion
@@ -351,7 +355,8 @@ namespace MeisterGeister.View
         private void MainView_ContentRendered(object sender, EventArgs e)
         {
             ContentRendered -= MainView_ContentRendered;
-            App.CloseSplashScreen();
+            if (App.CloseSplashScreen())
+                Activate();
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -388,6 +393,7 @@ namespace MeisterGeister.View
 
         private void TabItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            tabDragTool = null;
             DependencyObject source = e.OriginalSource as DependencyObject;
             if (source == null || FindVisualParent<Button>(source) != null)
                 return;
@@ -395,7 +401,15 @@ namespace MeisterGeister.View
             TabItem item = ItemsControl.ContainerFromElement(_tabControlMain, source) as TabItem;
             tabDragTool = item == null ? null : item.DataContext as ToolViewModelBase;
             if (tabDragTool != null)
+            {
                 tabDragStart = e.GetPosition(_tabControlMain);
+                tabDragHotspot = e.GetPosition(item);
+            }
+        }
+
+        private void TabItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            tabDragTool = null;
         }
 
         private void TabItem_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -410,10 +424,54 @@ namespace MeisterGeister.View
 
             ToolViewModelBase tool = tabDragTool;
             tabDragTool = null;
-            DataObject data = new DataObject(typeof(ToolViewModelBase), tool);
-            DragDropEffects effect = DragDrop.DoDragDrop(_tabControlMain, data, DragDropEffects.Move);
-            if (effect == DragDropEffects.None && VM.OpenTools.Contains(tool))
-                VM.FloatTool(tool);
+            TabItem item = _tabControlMain.ItemContainerGenerator.ContainerFromItem(tool) as TabItem;
+            if (item == null)
+                return;
+
+            NativePoint? dropPosition = null;
+            using (System.Windows.Input.Cursor cursor = CreateTabDragCursor(item, tabDragHotspot))
+            {
+                GiveFeedbackEventHandler feedback = (s, args) =>
+                {
+                    args.UseDefaultCursors = false;
+                    Mouse.SetCursor(cursor);
+                    args.Handled = true;
+                };
+                QueryContinueDragEventHandler continueDrag = (s, args) =>
+                {
+                    if (args.EscapePressed)
+                        dropPosition = null;
+                    else if ((args.KeyStates & DragDropKeyStates.LeftMouseButton) == 0)
+                    {
+                        if (!GetCursorPos(out NativePoint point))
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
+                        dropPosition = IsPointOutsideMainWindow(point) ? point : (NativePoint?)null;
+                    }
+                };
+                _tabControlMain.GiveFeedback += feedback;
+                _tabControlMain.QueryContinueDrag += continueDrag;
+                try
+                {
+                    DataObject data = new DataObject(typeof(ToolViewModelBase), tool);
+                    DragDropEffects effect = DragDrop.DoDragDrop(_tabControlMain, data, DragDropEffects.Move);
+                    if (effect == DragDropEffects.None && dropPosition.HasValue && VM.OpenTools.Contains(tool))
+                    {
+                        VM.FloatTool(tool);
+                        NativePoint point = dropPosition.Value;
+                        IntPtr windowHandle = new WindowInteropHelper(floatingToolWindows[tool]).Handle;
+                        const uint noSize = 0x0001;
+                        const uint noZOrder = 0x0004;
+                        const uint noActivate = 0x0010;
+                        if (!SetWindowPos(windowHandle, IntPtr.Zero, point.X, point.Y, 0, 0, noSize | noZOrder | noActivate))
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
+                    }
+                }
+                finally
+                {
+                    _tabControlMain.GiveFeedback -= feedback;
+                    _tabControlMain.QueryContinueDrag -= continueDrag;
+                }
+            }
         }
 
         private void TabItem_Drop(object sender, DragEventArgs e)
@@ -425,6 +483,13 @@ namespace MeisterGeister.View
             if (tool == null)
                 return;
 
+            if (VM.OpenTools.Contains(tool))
+            {
+                e.Effects = DragDropEffects.None;
+                e.Handled = true;
+                return;
+            }
+
             DependencyObject source = e.OriginalSource as DependencyObject;
             TabItem target = source == null ? null : ItemsControl.ContainerFromElement(_tabControlMain, source) as TabItem;
             int targetIndex = target == null ? -1 : _tabControlMain.ItemContainerGenerator.IndexFromContainer(target);
@@ -434,6 +499,112 @@ namespace MeisterGeister.View
                 e.Handled = true;
             }
         }
+
+        private bool IsPointOutsideMainWindow(NativePoint point)
+        {
+            if (!GetWindowRect(new WindowInteropHelper(this).Handle, out NativeRect bounds))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            return point.X < bounds.Left || point.X >= bounds.Right || point.Y < bounds.Top || point.Y >= bounds.Bottom;
+        }
+
+        private static System.Windows.Input.Cursor CreateTabDragCursor(TabItem item, Point hotspot)
+        {
+            double scale = Math.Min(1, Math.Min(256 / item.ActualWidth, 256 / item.ActualHeight));
+            int width = Math.Max(1, (int)Math.Ceiling(item.ActualWidth * scale));
+            int height = Math.Max(1, (int)Math.Ceiling(item.ActualHeight * scale));
+            DrawingVisual visual = new DrawingVisual();
+            using (DrawingContext drawing = visual.RenderOpen())
+                drawing.DrawRectangle(new VisualBrush(item), null, new Rect(0, 0, width, height));
+
+            RenderTargetBitmap bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            PngBitmapEncoder encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (MemoryStream stream = new MemoryStream())
+            {
+                encoder.Save(stream);
+                stream.Position = 0;
+                using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+                {
+                    IntPtr icon = image.GetHicon();
+                    NativeIconInfo info = new NativeIconInfo();
+                    try
+                    {
+                        if (!GetIconInfo(icon, out info))
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
+                        info.IsIcon = false;
+                        info.HotspotX = (int)Math.Max(0, Math.Min(width - 1, hotspot.X * scale));
+                        info.HotspotY = (int)Math.Max(0, Math.Min(height - 1, hotspot.Y * scale));
+                        SafeCursorHandle handle = CreateIconIndirect(ref info);
+                        if (handle.IsInvalid)
+                        {
+                            int error = Marshal.GetLastWin32Error();
+                            handle.Dispose();
+                            throw new Win32Exception(error);
+                        }
+                        return CursorInteropHelper.Create(handle);
+                    }
+                    finally
+                    {
+                        if (info.Mask != IntPtr.Zero)
+                            DeleteObject(info.Mask);
+                        if (info.Color != IntPtr.Zero)
+                            DeleteObject(info.Color);
+                        DestroyIcon(icon);
+                    }
+                }
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeIconInfo
+        {
+            [MarshalAs(UnmanagedType.Bool)]
+            public bool IsIcon;
+            public int HotspotX;
+            public int HotspotY;
+            public IntPtr Mask;
+            public IntPtr Color;
+        }
+
+        private sealed class SafeCursorHandle : SafeHandleZeroOrMinusOneIsInvalid
+        {
+            public SafeCursorHandle() : base(true) { }
+            protected override bool ReleaseHandle() { return DestroyCursor(handle); }
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool GetCursorPos(out NativePoint point);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool GetWindowRect(IntPtr window, out NativeRect bounds);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool GetIconInfo(IntPtr icon, out NativeIconInfo info);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern SafeCursorHandle CreateIconIndirect(ref NativeIconInfo info);
+        [DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr icon);
+        [DllImport("user32.dll")]
+        private static extern bool DestroyCursor(IntPtr cursor);
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(IntPtr bitmap);
 
         private static T FindVisualParent<T>(DependencyObject child) where T : DependencyObject
         {

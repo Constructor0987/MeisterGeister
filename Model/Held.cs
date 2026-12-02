@@ -29,9 +29,9 @@ namespace MeisterGeister.Model
             HeldGUID = Guid.NewGuid();
             UpdateHinweis = string.Empty;
             HinweisText = string.Empty;
+            SetDefaultValues();
             PropertyChanged += DependentProperty.PropagateINotifyProperyChanged;
             PropertyChanged += Held_PropertyChanged;
-            SetDefaultValues();
         }
 
         private void Held_PropertyChanged(object sender, PropertyChangedEventArgs e)

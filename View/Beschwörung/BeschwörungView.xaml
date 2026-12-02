@@ -7,7 +7,7 @@
              xmlns:General="clr-namespace:MeisterGeister.View.General"
              xmlns:vm="clr-namespace:MeisterGeister.ViewModel.Beschwörung"
              xmlns:mg="clr-namespace:MeisterGeister"
-             mc:Ignorable="d" 
+             mc:Ignorable="d" Background="{StaticResource Background1}"
              d:DesignHeight="304" d:DesignWidth="550.4">
 
     <Grid>
@@ -52,7 +52,7 @@
             <Button Margin="4,0,0,0" Content="NSC" Command="{Binding ElementName=tab,Path=SelectedValue.NSC}"/>
             <Button Margin="4,0,0,0" Content="Neue Beschwörung" Command="{Binding ElementName=tab,Path=SelectedValue.Reset}"/>
         </StackPanel>
-        <TabControl Grid.Row="1" x:Name="tab">
+        <TabControl Grid.Row="1" x:Name="tab" Background="#389E804D">
 
             <!--Tab-Header-->
             <TabControl.ItemTemplateSelector>

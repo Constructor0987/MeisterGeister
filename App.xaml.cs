@@ -548,16 +548,19 @@ namespace MeisterGeister {
                 splash.Dispatcher.BeginInvoke(new Action(() => splash.SetStatus(message)));
         }
 
-        internal static void CloseSplashScreen()
+        internal static bool CloseSplashScreen()
         {
             var splash = _splashScreen;
             _splashScreen = null;
-            if (splash != null)
-                splash.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    splash.Close();
-                    System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
-                }));
+            if (splash == null)
+                return false;
+
+            splash.Dispatcher.Invoke(new Action(() =>
+            {
+                splash.Close();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
+            }));
+            return true;
         }
 
         protected override void OnExit(ExitEventArgs e)

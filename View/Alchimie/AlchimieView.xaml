@@ -51,7 +51,7 @@
         <TabItem Header="Herstellung">
             <Grid OpacityMask="Black">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="50*" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="493*" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
@@ -338,7 +338,7 @@
         <TabItem Header="Analyse">
             <Grid OpacityMask="Black">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="50*" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="490*" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
@@ -559,7 +559,7 @@
         <TabItem Header="Verdünnung">
             <Grid OpacityMask="Black">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="50*" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="494*" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
@@ -752,7 +752,7 @@
         <TabItem Header="Haltbarkeit">
             <Grid OpacityMask="Black">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="50*" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="485*" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
