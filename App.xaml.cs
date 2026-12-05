@@ -44,6 +44,8 @@ namespace MeisterGeister {
 
 
         public App() {
+            Logger.LogUnhandledExceptions();
+
             FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
                 new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CreateSpecificCulture("de-DE").IetfLanguageTag)));
 
@@ -572,6 +574,8 @@ namespace MeisterGeister {
 
         private void Application_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e) {
             // Dieser EventHandler fängt alle unbehandelten Ausnahmen und zeigt den Fehler an.
+            // Zuerst protokollieren, falls der Aufbau des Fehlerfensters selbst fehlschlägt.
+            Logger.LogException("Unbehandelte Ausnahme im Oberflächen-Thread", e.Exception);
             MsgWindow errWin = new MsgWindow("Unbehandelte Ausnahme", "Es ist eine unbehandelte Ausnahme aufgetreten. Das Programm wird beendet.\n", e.Exception);
             errWin.ShowDialog();
             e.Handled = true;
