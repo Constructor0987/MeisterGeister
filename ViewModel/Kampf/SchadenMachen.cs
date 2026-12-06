@@ -33,7 +33,7 @@ namespace MeisterGeister.ViewModel.Kampf
         {
             try
             {
-                zone = Trefferzone == Trefferzone.Zufall ? TrefferzonenHelper.ZufallsZone() : Trefferzone;
+                zone = zone == Trefferzone.Zufall ? TrefferzonenHelper.ZufallsZone() : zone;
 
                 int rs = 0;
                 if (!ignoriertRüstung)
