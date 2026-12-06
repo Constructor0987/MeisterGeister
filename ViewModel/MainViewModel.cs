@@ -193,6 +193,15 @@ namespace MeisterGeister.ViewModel
             }
         }
 
+        /// <summary>
+        /// Aktualisiert die Heldengruppe, falls es sie schon gibt. Legt sie nicht an: Beim Laden der Helden
+        /// würde das <see cref="Helden"/> erneut laden und in einem Stack Overflow enden.
+        /// </summary>
+        public void RefreshHeldenGruppe()
+        {
+            heldenGruppe?.View.Refresh();
+        }
+
 
         private Model.Held selectedHeld = null;
         public Model.Held SelectedHeld
