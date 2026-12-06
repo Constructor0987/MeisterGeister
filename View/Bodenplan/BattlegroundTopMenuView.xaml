@@ -282,6 +282,7 @@
                                             Padding="0"
                                             HorizontalAlignment="Center"
                                             Command="{Binding OnBtnCenterMeisterView}"
+                                            AutomationProperties.AutomationId="Kampf.MeisterScreenCenter"
                                             Content="Meister Screen Center"
                                             ToolTip="Auf Spieler zentrieren" />
 
@@ -638,6 +639,7 @@
                                                 HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Background="{x:Null}"
+                                                AutomationProperties.AutomationId="Kampf.IniTabelle"
                                                 Click="tbtnSpielerIniScreen_Click"
                                                 Focusable="False"
                                                 IsChecked="{Binding IsShowIniKampf, UpdateSourceTrigger=PropertyChanged}"

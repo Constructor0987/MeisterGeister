@@ -126,13 +126,13 @@
         <!--Buttons-->
         <StackPanel Orientation="Horizontal" x:Name="buttons" VerticalAlignment="Top" Height="40" >
             <StackPanel HorizontalAlignment="Left" Width="37">
-                <Button ToolTip="Helden einfügen" Command="{Binding OnAddHelden}" Focusable="False" Width="20" HorizontalAlignment="Left">
+                <Button AutomationProperties.AutomationId="Kampf.HeldenEinfügen" ToolTip="Helden einfügen" Command="{Binding OnAddHelden}" Focusable="False" Width="20" HorizontalAlignment="Left">
                     <Button.Content>
                         <Image Source="/DSA MeisterGeister;component/Images/Icons/helden_add.png" Stretch="Fill" Margin="-4" />
                     </Button.Content>
                 </Button>
                 <StackPanel Orientation="Horizontal" Height="20" Width="37">
-                <Button ToolTip="Gegner-Fenster öffnen um Gegner einzufügen" Command="{Binding OnShowGegnerView}" Focusable="False">
+                <Button AutomationProperties.AutomationId="Kampf.GegnerEinfügen" ToolTip="Gegner-Fenster öffnen um Gegner einzufügen" Command="{Binding OnShowGegnerView}" Focusable="False">
                     <Button.Content>
                         <Image Source="/DSA MeisterGeister;component/Images/Icons/gegner_add.png" Stretch="Fill" Margin="-4" />
                     </Button.Content>
@@ -313,21 +313,21 @@
                     </ComboBox>
                 </StackPanel>
             </StackPanel>
-            <Button Width="20" Height="20" Margin="0,0,9,0" ToolTip="Liste leeren" Command="{Binding OnDeleteAllKämpfer}" Focusable="False">
+            <Button Width="20" Height="20" Margin="0,0,9,0" AutomationProperties.AutomationId="Kampf.ListeLeeren" ToolTip="Liste leeren" Command="{Binding OnDeleteAllKämpfer}" Focusable="False">
                 <Button.Content>
                     <Image Source="/DSA MeisterGeister;component/Images/Icons/clear_kampf.png" Stretch="Fill" Margin="-3" />
                 </Button.Content>
             </Button>
-            <Button ToolTip="Weiter" Command="{Binding OnNext}">
+            <Button AutomationProperties.AutomationId="Kampf.Weiter" ToolTip="Weiter" Command="{Binding OnNext}">
                 <Image Source="/DSA MeisterGeister;component/Images/Icons/General/pfeil_rechts.png"/>
             </Button>
-            <Button ToolTip="Nächste Kampfrunde" Command="{Binding OnNextKampfrunde}" Focusable="False">
+            <Button AutomationProperties.AutomationId="Kampf.NächsteKampfrunde" ToolTip="Nächste Kampfrunde" Command="{Binding OnNextKampfrunde}" Focusable="False">
                 <Grid>
                     <Image Source="/DSA MeisterGeister;component/Images/Icons/General/pfeil_rechts.png" Margin="8,0,0,0"/>
                     <Image Source="/DSA MeisterGeister;component/Images/Icons/General/pfeil_rechts.png" HorizontalAlignment="Left"/>
                 </Grid>
             </Button>
-            <Button ToolTip="Kampf neustarten" Command="{Binding OnNewKampf}" Focusable="False">
+            <Button AutomationProperties.AutomationId="Kampf.Neustarten" ToolTip="Kampf neustarten" Command="{Binding OnNewKampf}" Focusable="False">
                 <Image Source="/DSA MeisterGeister;component/Images/Icons/General/refresh.png"/>
             </Button>
             <Grid>
