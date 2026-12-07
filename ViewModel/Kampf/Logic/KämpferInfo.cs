@@ -1048,7 +1048,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                         yield return new ManöverInfo(mi.Manöver, 8, kampfrunde);
                     }
                     skip1Abwehr = true;
-                    ((Wesen)mi.Kampf.AktIniKämpfer.Kämpfer).AktVerbleibendeDauer = längerfristig.Manöver.VerbleibendeDauer;
+                    ((Wesen)Kämpfer).AktVerbleibendeDauer = längerfristig.Manöver.VerbleibendeDauer;
                 }
             }
             //Debug.WriteLine(String.Format("KR {1}: Manöver erstellen: {0}", DateTime.Now - dtstart, kampfrunde));
