@@ -383,6 +383,22 @@ namespace MeisterGeister.Model.Service
         /// </summary>
         public bool InsertOrUpdateHeld(Held held)
         {
+            // Ohne offene Verbindung öffnet und schließt Entity Framework sie bei jeder Abfrage neu. Beim Import
+            // eines Helden sind das mehr als hundert Abfragen.
+            var connection = Context.Connection;
+            connection.Open();
+            try
+            {
+                return SaveHeld(held);
+            }
+            finally
+            {
+                connection.Close();
+            }
+        }
+
+        private bool SaveHeld(Held held)
+        {
             LoadHeldUserData();
             // Mögliche Erweiterung der ObjectContextExtension mit einer weiteren Methode, die eine Filterbedigung auf die verknüpfte IEnumerable anwendet
             // So kann man z.B. einen Guid/ID-Filter realisieren, um Userdaten von Stammdaten zu trennen bzw Stammdaten nicht zu überschreiben
