@@ -385,7 +385,9 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             {
                 string bodenplanPath = Path.GetDirectoryName(System.Reflection.Assembly.GetEntryAssembly().Location) +
                     @"\Daten\Bodenplan\Battleground_Letzte_KR.xml";
-                Global.CurrentKampf.BodenplanViewModel.SaveBattlegroundToXML(bodenplanPath, false);
+                string fehler = Global.CurrentKampf.BodenplanViewModel.SaveBattlegroundToXML(bodenplanPath, false);
+                if (fehler != null)
+                    Log("Der Bodenplan konnte nicht automatisch gespeichert werden: " + fehler);
             }
 
             Kampfrunde++;
