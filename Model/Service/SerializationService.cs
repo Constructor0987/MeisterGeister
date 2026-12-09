@@ -391,7 +391,12 @@ namespace MeisterGeister.Model.Service
             {
 #endif
                 DeleteHeldData(held);
-                Held output = Context.AttachObjectGraph(held,
+                // Ohne Vorabladen der Pfade: Die Nutzerdaten sind über LoadHeldUserData schon im Kontext,
+                // die Stammdaten holt der Kontext beim Zuordnen einzeln. Die Include-Abfrage über alle
+                // Pfade dauert in SQL Server Compact mehrere Sekunden je Held.
+                // Neue Pfade am Helden darum auch in LoadHeldUserData aufnehmen: Sonst kennt der Kontext
+                // die vorhandenen Zeilen nicht und behandelt sie beim Überschreiben als neu.
+                Held output = Context.AttachObjectGraph(held, false,
                     h => h.Held_Pflanze,
                     h => h.Held_Pflanze.First().Pflanze,
                     h => h.Held_Munition,

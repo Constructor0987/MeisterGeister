@@ -33,9 +33,29 @@ namespace MeisterGeister.Model.Extensions
         }
 
         /// <summary>
+        /// Attaches an entire objectgraph to the context.
+        /// </summary>
+        /// <param name="preloadPaths">Ob die Wurzel-Entität mit allen Pfaden (Include) vorab geladen wird.
+        /// Bei false wird nur die Wurzel geladen; die Pfade werden dennoch angehängt.</param>
+        public static T AttachObjectGraph<T>(this ObjectContext context, T entity, bool preloadPaths, params Expression<Func<T, object>>[] paths)
+        {
+            return AttachObjectGraphs(context, new T[] { entity }, preloadPaths, paths)[0];
+        }
+
+        /// <summary>
         /// Attaches multiple entire objectgraphs to the context.
         /// </summary>
         public static T[] AttachObjectGraphs<T>(this ObjectContext context, IEnumerable<T> entities, params Expression<Func<T, object>>[] paths)
+        {
+            return AttachObjectGraphs(context, entities, true, paths);
+        }
+
+        /// <summary>
+        /// Attaches multiple entire objectgraphs to the context.
+        /// </summary>
+        /// <param name="preloadPaths">Ob die Wurzel-Entitäten mit allen Pfaden (Include) vorab geladen werden.
+        /// Bei false wird nur die Wurzel geladen; die Pfade werden dennoch angehängt.</param>
+        public static T[] AttachObjectGraphs<T>(this ObjectContext context, IEnumerable<T> entities, bool preloadPaths, params Expression<Func<T, object>>[] paths)
         {
             T[] unattachedEntities = entities.ToArray();
             T[] attachedEntities = new T[unattachedEntities.Length];
@@ -84,7 +104,7 @@ namespace MeisterGeister.Model.Extensions
                 {
                     // Construct query:
                     ObjectQuery<T> query = new ObjectQuery<T>(GetEntitySetName(context, typeof(T)), context);
-                    if (paths != null)
+                    if (paths != null && preloadPaths)
                         foreach (var path in paths)
                             query = query.Include(path);
                     query = query.Where(where.ToString(), pars.ToArray());
