@@ -355,8 +355,10 @@ namespace MeisterGeister.View
         private void MainView_ContentRendered(object sender, EventArgs e)
         {
             ContentRendered -= MainView_ContentRendered;
-            if (App.CloseSplashScreen())
-                Activate();
+            // Erst aktivieren, dann den Startbildschirm schließen: Nur solange er (eigener Thread) vorne ist, darf das
+            // Programm den Vordergrund übernehmen. Nach dem Schließen gibt Windows ihn an ein anderes Programm ab.
+            Activate();
+            App.CloseSplashScreen();
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -365,6 +367,8 @@ namespace MeisterGeister.View
             if (string.IsNullOrEmpty(Global.Regeledition))
             {
                 // noch keine Regeledition festgelegt, also abfragen...
+                // Das Hauptfenster nicht vor den Dialog holen
+                ContentRendered -= MainView_ContentRendered;
                 App.CloseSplashScreen();
                 View.Windows.RegeleditionWindow regWin = new RegeleditionWindow();
                 regWin.Owner = this;
