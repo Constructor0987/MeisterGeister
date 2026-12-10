@@ -28,12 +28,17 @@ namespace MeisterGeister.View.Bodenplan
     public partial class BattlegroundView : UserControl
     {
         public double _xMovingOld, _yMovingOld;
+        private readonly bool _centerInitialViewport;
 
         public BattlegroundView()
         {
             InitializeComponent();
             Global.CurrentKampf.BodenplanView = this;
-            VM = Global.CurrentKampf.GetOrCreateBodenplanViewModel();
+            var viewModel = Global.CurrentKampf.GetOrCreateBodenplanViewModel();
+            _centerInitialViewport = viewModel.MeisterZoom == .5 &&
+                viewModel.MeisterZoomTransX == 0 && viewModel.MeisterZoomTransY == 0;
+            VM = viewModel;
+            Loaded += BattlegroundView_Loaded;
             
             AddPictureButtons();
             AddFogOfWar();
@@ -141,6 +146,19 @@ namespace MeisterGeister.View.Bodenplan
             {
                 VM.AreanGrid = ArenaGridTop;
             }
+        }
+
+        private void BattlegroundView_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (!_centerInitialViewport)
+            {
+                return;
+            }
+
+            ArenaScrollViewer.UpdateLayout();
+            var zoom = ArenaScrollViewer.Zoom;
+            ArenaScrollViewer.TranslateX = -(ArenaGridTop.ActualWidth - ArenaScrollViewer.ActualWidth) * zoom / 2;
+            ArenaScrollViewer.TranslateY = -(ArenaGridTop.ActualHeight - ArenaScrollViewer.ActualHeight) * zoom / 2;
         }
 
         /// <summary>
@@ -649,6 +667,7 @@ namespace MeisterGeister.View.Bodenplan
         private Point? _kämpferPoint = null;
         private bool _mouseClickedOnCreature = false;
         private bool _movementControlPressed = false;
+        private bool _copyCreatureOnDrop = false;
         private MenuItem _openMenuItem = null;
 
         [DllImport("User32.dll")]
@@ -662,33 +681,36 @@ namespace MeisterGeister.View.Bodenplan
                 {
                     if (_kämpferCursor == null && _kämpferPoint != null)
                     {
-                        //TODO: Muss noch angepasst werden wegen (VM.SelectedObject as BattlegroundCreature).TokenOversizeMod 
-
+                        var creature = (BattlegroundCreature)VM.SelectedObject;
+                        var creatureBounds = ArenaGrid.TransformToVisual(Application.Current.MainWindow).TransformBounds(
+                            new Rect(0, 0, creature.CreatureWidthPic, creature.CreatureHeightPic));
                         Point curMousePosScreen = GetMousePosition();
-                        var factorX = (VM.CurrentMousePositionX - (VM.SelectedObject as BattlegroundCreature).CreatureXPic) / 
-                            ((VM.SelectedObject as BattlegroundCreature).CreatureWidthPic* (VM.SelectedObject as BattlegroundCreature).TokenOversizeMod);
-                        var minusX = (int)((VM.SelectedObject as BattlegroundCreature).CreatureWidthPic * (factorX * ArenaScrollViewer.Zoom));
-
-                        var factorY = (VM.CurrentMousePositionY - (VM.SelectedObject as BattlegroundCreature).CreatureYPic) / 
-                            ((VM.SelectedObject as BattlegroundCreature).CreatureHeightPic * (VM.SelectedObject as BattlegroundCreature).TokenOversizeMod);
-                        var minusY = (int)((VM.SelectedObject as BattlegroundCreature).CreatureHeightPic * (factorY * ArenaScrollViewer.Zoom));
-                        
-                        SetCursorPos((int)curMousePosScreen.X - minusX, (int)curMousePosScreen.Y - minusY);
-                        
-                        VM.MoveObject(VM.SelectedObject.ZDisplayX, VM.SelectedObject.ZDisplayY, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
-                        _xMovingOld = VM.CurrentMousePositionX;
-                        _yMovingOld = VM.CurrentMousePositionY;
-                        VM.SelectedObject.MoveObject(VM.CurrentMousePositionX, VM.CurrentMousePositionY, true);
+                        var factorX = (VM.CurrentMousePositionX - creature.CreatureXPic) / creature.CreatureWidthPic;
+                        var factorY = (VM.CurrentMousePositionY - creature.CreatureYPic) / creature.CreatureHeightPic;
 
                         //Get DPI Scaling from MainProgramm
                         Matrix m = PresentationSource.FromVisual(Application.Current.MainWindow).CompositionTarget.TransformToDevice;
                         var dx = m.M11;
                         var dy = m.M22;
+                        var cursorWidth = creatureBounds.Width * dx;
+                        var cursorHeight = creatureBounds.Height * dy;
+                        var minusX = (int)(cursorWidth * factorX);
+                        var minusY = (int)(cursorHeight * factorY);
+
+                        SetCursorPos((int)curMousePosScreen.X - minusX, (int)curMousePosScreen.Y - minusY);
+
+                        if (!_copyCreatureOnDrop)
+                        {
+                            VM.MoveObject(VM.SelectedObject.ZDisplayX, VM.SelectedObject.ZDisplayY, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
+                            _xMovingOld = VM.CurrentMousePositionX;
+                            _yMovingOld = VM.CurrentMousePositionY;
+                            VM.SelectedObject.MoveObject(VM.CurrentMousePositionX, VM.CurrentMousePositionY, true);
+                        }
 
                         var img = new Image
                         {
-                            Width = (VM.SelectedObject as BattlegroundCreature).CreatureWidthPic * ArenaScrollViewer.Zoom * dx,
-                            Height = (VM.SelectedObject as BattlegroundCreature).CreatureHeightPic * ArenaScrollViewer.Zoom * dy,
+                            Width = creatureBounds.Width * dx,
+                            Height = creatureBounds.Height * dy,
                             Stretch = Stretch.Fill
                         };
                         try
@@ -721,15 +743,16 @@ namespace MeisterGeister.View.Bodenplan
                         VM.KämpferDnDTempPos = new Point(VM.CurrentMousePositionX, VM.CurrentMousePositionY);
 
                         //Maßstab Endposition setzen
-                        VM.MoveWhileDrawing(
-                            (VM.SelectedObject as BattlegroundCreature).MidCreatureX + (VM.SelectedObject as BattlegroundCreature).CreatureWidth / 2,
-                            (VM.SelectedObject as BattlegroundCreature).MidCreatureY + (VM.SelectedObject as BattlegroundCreature).CreatureHeight / 2, false);
-                        
-                        VM.MoveObject(_xMovingOld, _yMovingOld, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
-                        
+                        if (!_copyCreatureOnDrop)
+                        {
+                            VM.MoveWhileDrawing(
+                                (VM.SelectedObject as BattlegroundCreature).MidCreatureX + (VM.SelectedObject as BattlegroundCreature).CreatureWidth / 2,
+                                (VM.SelectedObject as BattlegroundCreature).MidCreatureY + (VM.SelectedObject as BattlegroundCreature).CreatureHeight / 2, false);
 
-                        _xMovingOld = VM.CurrentMousePositionX;
-                        _yMovingOld = VM.CurrentMousePositionY;
+                            VM.MoveObject(_xMovingOld, _yMovingOld, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
+                            _xMovingOld = VM.CurrentMousePositionX;
+                            _yMovingOld = VM.CurrentMousePositionY;
+                        }
                     }
                 }
                 else
@@ -944,6 +967,12 @@ namespace MeisterGeister.View.Bodenplan
                         }
                         else
                         {
+                            if (!VM.IsCopyingImageObject && Keyboard.Modifiers == ModifierKeys.Control &&
+                                VM.SelectedObject is ImageObject image && !image.IsBackgroundPicture && !image.IsFogPicture)
+                            {
+                                VM.SelectedObject = VM.DuplicateImageObject(image);
+                                VM.IsCopyingImageObject = true;
+                            }
                             VM.MoveObject(_xMovingOld, _yMovingOld, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
                         }
                     }
@@ -951,10 +980,14 @@ namespace MeisterGeister.View.Bodenplan
                     {
                         VM.BewegungZuvor = 0;
                         _movementControlPressed = false;
-                        var x = (VM.SelectedObject as BattlegroundCreature).MidCreatureX + (VM.SelectedObject as BattlegroundCreature).CreatureWidth / 2;
-                        var y = (VM.SelectedObject as BattlegroundCreature).MidCreatureY + (VM.SelectedObject as BattlegroundCreature).CreatureHeight / 2;
-                        VM.CreateNewTempPathLine(x, y);
-                        VM.CreateNewTempTextLabel(x, y);
+                        _copyCreatureOnDrop = VM.SelectedObject is Gegner && Keyboard.Modifiers == ModifierKeys.Control;
+                        if (!_copyCreatureOnDrop)
+                        {
+                            var x = (VM.SelectedObject as BattlegroundCreature).MidCreatureX + (VM.SelectedObject as BattlegroundCreature).CreatureWidth / 2;
+                            var y = (VM.SelectedObject as BattlegroundCreature).MidCreatureY + (VM.SelectedObject as BattlegroundCreature).CreatureHeight / 2;
+                            VM.CreateNewTempPathLine(x, y);
+                            VM.CreateNewTempTextLabel(x, y);
+                        }
 
                         e.Handled = true;
 
@@ -963,8 +996,12 @@ namespace MeisterGeister.View.Bodenplan
 
                         // Initialisiere drag & drop Operation
                         var dragData = new DataObject("BMKämpfer", VM.SelectedObject);
-                        DragDrop.DoDragDrop(ArenaGrid, dragData, DragDropEffects.Move);
+                        DragDropEffects allowedEffects = _copyCreatureOnDrop
+                            ? DragDropEffects.Copy | DragDropEffects.Move
+                            : DragDropEffects.Move;
+                        DragDrop.DoDragDrop(ArenaGrid, dragData, allowedEffects);
                         _kämpferPoint = null;
+                        _copyCreatureOnDrop = false;
                     }
 
                     _xMovingOld = VM.CurrentMousePositionX;
@@ -986,12 +1023,6 @@ namespace MeisterGeister.View.Bodenplan
             try
             {
                 _mouseClickedOnCreature = false;
-                //STRG - Abfragen um return zu setzen
-                if (Keyboard.Modifiers == ModifierKeys.Control)
-                {
-                    return;
-                }
-
                 if (VM != null)
                 {
                     if (VM.SpielerKastenAktiv)
@@ -1142,6 +1173,11 @@ namespace MeisterGeister.View.Bodenplan
 
                         //else
                         var o = ArenaGrid.ItemContainerGenerator.ItemFromContainer(listboxItem) as BattlegroundBaseObject;
+                        if (Keyboard.Modifiers == ModifierKeys.Control &&
+                            !(o is Gegner) &&
+                            !(o is ImageObject image && !image.IsBackgroundPicture && !image.IsFogPicture))
+                            return;
+
                         VM.SelectedObject = o;
                         _mouseClickedOnCreature = true;
                         e.Handled = true;
@@ -1172,6 +1208,7 @@ namespace MeisterGeister.View.Bodenplan
                 }
 
                 _mouseClickedOnCreature = false;
+                VM.IsCopyingImageObject = false;
             }
             catch (Exception ex)
             { ViewHelper.ShowError("Fehler beim Pre-Loslassen der Linken Maustaste", ex); }
@@ -1284,6 +1321,9 @@ namespace MeisterGeister.View.Bodenplan
             VM.CurrentMousePositionX = e.GetPosition(ArenaGrid).X;
             VM.CurrentMousePositionY = e.GetPosition(ArenaGrid).Y;
 
+            if (e.Data.GetDataPresent("BMKämpfer"))
+                e.Effects = _copyCreatureOnDrop ? DragDropEffects.Copy : DragDropEffects.Move;
+
             //Mehrfachstrecken der Kämpfer
             bool controlPressed = (e.KeyStates & DragDropKeyStates.ControlKey) != 0;
             if (VM.SelectedObject != null && VM.SelectedObject.IsMoving &&
@@ -1318,6 +1358,13 @@ namespace MeisterGeister.View.Bodenplan
             try
             {
                 Mouse.OverrideCursor = Cursors.Wait;
+                if (e.Data.GetDataPresent("BMKämpfer") && _copyCreatureOnDrop && VM.SelectedObject is Gegner source)
+                {
+                    Gegner copy = VM.DuplicateCreature(source, e.GetPosition(ArenaGrid));
+                    if (copy != null)
+                        VM.SelectedObject = copy;
+                }
+
                 if (e.Data.GetDataPresent(DataFormats.FileDrop))
                 {
                     List<string> gedroppteDateien = new List<string>();

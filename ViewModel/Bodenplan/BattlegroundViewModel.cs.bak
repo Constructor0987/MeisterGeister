@@ -27,6 +27,42 @@ namespace MeisterGeister.ViewModel.Bodenplan
     public class BattlegroundViewModel : Base.ViewModelBase, IDisposable
     {
         public const int ARENA_GRID_RESOLUTION = 10000;
+        private const int FOG_MAP_UNITS_PER_PIXEL = 10;
+
+        private bool _grosseMap;
+        public bool GrosseMap
+        {
+            get { return _grosseMap; }
+            set
+            {
+                if (_grosseMap == value)
+                    return;
+
+                if (value && FogImage != null)
+                    ExpandFogForMap(ARENA_GRID_RESOLUTION * 10);
+
+                if (Set(ref _grosseMap, value))
+                {
+                    OnChanged(nameof(ArenaGridSize));
+                    OnChanged(nameof(MinMapZoom));
+                    if (!value)
+                    {
+                        if (PlayerGridOffsetX >= ArenaGridSize || PlayerGridOffsetY <= -ArenaGridSize)
+                        {
+                            PlayerGridOffsetX = 0;
+                            PlayerGridOffsetY = 0;
+                        }
+                        MeisterZoomTransX = 0;
+                        MeisterZoomTransY = 0;
+                        if (MeisterZoom < MinMapZoom)
+                            MeisterZoom = MinMapZoom;
+                    }
+                }
+            }
+        }
+
+        public int ArenaGridSize { get { return ARENA_GRID_RESOLUTION * (GrosseMap ? 10 : 1); } }
+        public double MinMapZoom { get { return GrosseMap ? 0.005 : 0.05; } }
 
         // *Hintergrundfarbe
         // *ZLevel bei initialisierung fix
@@ -297,7 +333,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 ObjectColor = new SolidColorBrush(Colors.DarkBlue),
                 StrokeThickness = th,
                 Opacity = (SelectedObject as BattlegroundCreature).ki.IstUnsichtbar ? .02 : .2,
-                IsNew = true
+                IsNew = true,
+                IsDistanceMeasurement = true
             };
             SelectedTempObject = pathline;
             BattlegroundObjects.Add(pathline);
@@ -325,7 +362,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 ObjectColor = new SolidColorBrush(LinealColor),
                 StrokeThickness = 10,
                 Opacity = .2,
-                IsNew = true
+                IsNew = true,
+                IsDistanceMeasurement = true
             };
             SelectedTempObject = pathline;
             BattlegroundObjects.Add(pathline);
@@ -338,6 +376,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             var label = new TextLabel("0 Schritt", x1, y1)
             {
                 IsNew = true,
+                IsDistanceMeasurement = true,
                 LabelWidth = 200,
                 Opacity = (SelectedObject as BattlegroundCreature).ki.IstUnsichtbar ? .02 : 1
             };
@@ -349,6 +388,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             var label = new TextLabel("0 Schritt", x1, y1)
             {
                 IsNew = true,
+                IsDistanceMeasurement = true,
                 LabelWidth = 200,
                 Opacity = 1
             };
@@ -501,7 +541,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
         {
             var pathLine = (PathLine)SelectedTempObject;
             var endPoint = new Point(x2, y2);
-            Point startPoint = pathLine.GetStartPoint;
+            Point startPoint = pathLine.CurrentSegmentStartPoint;
 
             pathLine.ChangeLastPoint(endPoint);
 
@@ -621,11 +661,14 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
             KampfWindow.MinWidth = 430 * ScaleKampfGrid;
 
+            var MaxPA = Global.CurrentKampf.Kampf.KämpferIListImKampf.Count() > 0?
+                Global.CurrentKampf.Kampf.KämpferIListImKampf.Max(t => t.Abwehraktionen): 0;
+
             var anzInisInKR = Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Where(kr => kr.Kampfrunde == Global.CurrentKampf.Kampf.Kampfrunde).Count();
-            var width1Ini = (((KampfInfoView)KampfWindow.Content).scrViewer.ExtentWidth /
-                Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Where(kr => kr.Kampfrunde <= Global.CurrentKampf.Kampf.Kampfrunde).Count()) * ScaleKampfGrid;
-            KampfWindow.Width = width1Ini * anzInisInKR + 248 * ScaleKampfGrid;
-            ((KampfInfoView)KampfWindow.Content).scrViewer.ScrollToRightEnd();
+            var width1Ini = 30;
+            int preSpaltenBreite = 220 + MaxPA * 28;
+            KampfWindow.Width = (width1Ini * anzInisInKR + preSpaltenBreite) * ScaleKampfGrid;
+            ((KampfInfoView)KampfWindow.Content).scrViewer.ScrollToLeftEnd();
         }
 
         /// <summary>
@@ -676,7 +719,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             var label = BattlegroundObjects.Last(x => x.GetType() == typeof(TextLabel)) as TextLabel;
             label.LabelPositionX = (startPoint.X + endPoint.X - label.LabelWidth) / 2;
             label.LabelPositionY = (startPoint.Y + endPoint.Y - label.LabelHeight) / 2;
-            label.TextInLabel = (BerechneLänge(startPoint, endPoint) + BewegungZuvor).ToString() + " Schritt";
+            label.TextInLabel = Math.Round(BerechneLänge(startPoint, endPoint) + BewegungZuvor,1).ToString() + " Schritt";
             Global.CurrentKampf.LabelInfo = "Strg-Taste klicken für Richtungswechsel";
         }
 
@@ -688,15 +731,15 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
         #region Thumbnails Images
 
-        private List<ImageItem> _images = null;
-        public List<ImageItem> Images
+        private List<MediaItem> _images = null;
+        public List<MediaItem> Images
         {
             get { return _images; }
             set { Set(ref _images, value); }
         }
 
-        private List<ImageItem> _filteredImages = null;
-        public List<ImageItem> FilteredImages
+        private List<MediaItem> _filteredImages = null;
+        public List<MediaItem> FilteredImages
         {
             get { return _filteredImages; }
             set { Set(ref _filteredImages, value); }
@@ -732,7 +775,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             string[] filesTif = Directory.GetFiles(pfad, "*.tif", dirOption);
             string[] filesTiff = Directory.GetFiles(pfad, "*.tiff", dirOption);
 
-            List<ImageItem> fileList = new List<ImageItem>();
+            List<MediaItem> fileList = new List<MediaItem>();
             AddImages(fileList, filesBmp, pfad);
             AddImages(fileList, filesBmp, pfad);
             AddImages(fileList, filesGif, pfad);
@@ -748,10 +791,10 @@ namespace MeisterGeister.ViewModel.Bodenplan
             FilterListe();
         }
 
-        private void AddImages(List<ImageItem> fileList, string[] files, string DirectoryPath)
+        private void AddImages(List<MediaItem> fileList, string[] files, string DirectoryPath)
         {
             foreach (string file in files)
-                fileList.Add(new ImageItem(file, DirectoryPath));
+                fileList.Add(new MediaItem(file, DirectoryPath));
         }
 
         private void FilterListe()
@@ -896,8 +939,18 @@ namespace MeisterGeister.ViewModel.Bodenplan
         public WriteableBitmap FogImage
         {
             get { return _fogImage; }
-            set { Set(ref _fogImage, value); }
+            set
+            {
+                if (Set(ref _fogImage, value))
+                {
+                    OnChanged(nameof(FogDisplayWidth));
+                    OnChanged(nameof(FogDisplayHeight));
+                }
+            }
         }
+
+        public double FogDisplayWidth { get { return FogImage == null ? 0 : FogImage.PixelWidth * FOG_MAP_UNITS_PER_PIXEL; } }
+        public double FogDisplayHeight { get { return FogImage == null ? 0 : FogImage.PixelHeight * FOG_MAP_UNITS_PER_PIXEL; } }
 
         public string FogImageFilename
         {
@@ -936,12 +989,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 Set(ref _fogOffsetY, value);
                 OffsetBackgroudMargin = new Thickness(_fogOffsetX, _fogOffsetY, -_fogOffsetX - 20000, -_fogOffsetY - 20000);
             }
-        }
-
-        public int[] FogPixelData
-        {
-            get { return _fogPixelData; }
-            set { Set(ref _fogPixelData, value); }
         }
 
         public double FontSize
@@ -1263,7 +1310,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             set
             {
                 Set(ref _useFog, value);
-                if (value && FogPixelData == null)
+                if (value && FogImage == null)
                 {
                     CreateFogOfWar();
                 }
@@ -1285,7 +1332,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
         private double _fogOffsetSize = ARENA_GRID_RESOLUTION;
         private double _fogOffsetX = 0;
         private double _fogOffsetY = 0;
-        private int[] _fogPixelData;
         private double _fontSize = 14;
         private string _infoText = null;
         private double _iniHeightStart = 0;
@@ -1516,6 +1562,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
                     ((Gegner)kämpfer).Token = ((Gegner)kämpfer).GegnerBase.Token;
                     ((Gegner)kämpfer).TokenOversize = ((Gegner)kämpfer).GegnerBase.TokenOversize;
                 }
+                ((Gegner)kämpfer).ObserveTokenSize();
                 ((Gegner)kämpfer).LoadBattlegroundPortrait(((Gegner)kämpfer).Token?? ((Gegner)kämpfer).Bild, false);
                 BattlegroundObjects.Add(((Gegner)kämpfer));
 
@@ -1556,6 +1603,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             FogOffsetY = 0;
             FogImageFilename = null;
             useFog = false;
+            GrosseMap = false;
             
         
             RemoveCreatureAll();
@@ -1717,9 +1765,38 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
         private bool _showCreatureName = true;
 
-        #endregion Anzeigeoptionen
+        public bool ShowCreaturePos
+        {
+            get { return _showCreaturePos; }
 
+            set
+            {
+                Set(ref _showCreaturePos, value);
+            }
+        }
+
+        private bool _showCreaturePos = true;
+
+        #endregion
         #region SelectedObject und dessen Eigenschaften und Delete
+
+        public BattlegroundCommand CreatureLeftCommand
+        {
+            get { return _creatureLeftCommand ?? (_creatureLeftCommand = new BattlegroundCommand(CreatureLeft)); }
+        }
+        public BattlegroundCommand CreatureRightCommand
+        {
+            get { return _creatureRightCommand ?? (_creatureRightCommand = new BattlegroundCommand(CreatureRight)); }
+        }
+        public BattlegroundCommand CreatureUpCommand
+        {
+            get { return _creatureUpCommand ?? (_creatureUpCommand = new BattlegroundCommand(CreatureUp)); }
+        }
+        public BattlegroundCommand CreatureDownCommand
+        {
+            get { return _creatureDownCommand ?? (_creatureDownCommand = new BattlegroundCommand(CreatureDown)); }
+        }
+
 
         public BattlegroundCommand DeleteCommand
         {
@@ -1865,6 +1942,34 @@ namespace MeisterGeister.ViewModel.Bodenplan
             }
         }
 
+        public void SetMarkerPos(Wesen bgc)
+        {
+            TurnMarker tm = BattlegroundObjects.FirstOrDefault(t => t is TurnMarker) as TurnMarker;
+            if (bgc == null)
+            {
+                if (tm != null)
+                    tm.Visible = Visibility.Collapsed;
+            }
+            else
+            {
+                if (tm == null)
+                {
+                    TurnMarker turnMarker = new TurnMarker((bgc as Wesen).MidCreatureX - 200 / 2, (bgc as Wesen).MidCreatureY - 200 / 2);
+                    Global.CurrentKampf.BodenplanViewModel.BattlegroundObjects.Add(turnMarker);
+                    tm = turnMarker;
+                    var indexObj = BattlegroundObjects.IndexOf(turnMarker);
+                    BattlegroundObjects.Move(indexObj, 0);
+                }
+                if (tm != null)
+                {
+                    tm.MarkerPositionX = bgc.MidCreatureX - tm.TurnMarkerDurchmesser / 2 + bgc.CreatureWidth / 2;
+                    tm.MarkerPositionY = bgc.MidCreatureY - tm.TurnMarkerDurchmesser / 2 + bgc.CreatureHeight / 2;
+                    tm.Visible = Visibility.Visible;
+                }
+            }
+
+        }
+
         public BattlegroundBaseObject SelectedObject
         {
             get { return _selectedObject; }
@@ -1882,15 +1987,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 _selectedObject = value;
                 if (SelectedObject is BattlegroundCreature)
                 {
-                    if ((SelectedObject is Gegner))
-
-                        Global.CurrentKampf.SelectedKämpfer =
-                            Global.CurrentKampf.Kampf.KämpferIListImKampf.Where(t => t is Gegner).FirstOrDefault(ki =>
-                            (ki.Kämpfer as Gegner).GegnerGUID == (((IKämpfer)SelectedObject) as Gegner).GegnerGUID);
-                    else
                     Global.CurrentKampf.SelectedKämpfer = 
-                        Global.CurrentKampf.Kampf.KämpferIListImKampf.FirstOrDefault(ki => 
-                        ki.Kämpfer.Name == ((IKämpfer)SelectedObject).Name);             
+                        Global.CurrentKampf.Kampf.KämpferIList.FirstOrDefault(ki => ki.Kämpfer == ((IKämpfer)SelectedObject));             
                     Global.CurrentKampf.LabelInfo = null;
                 }
                 else
@@ -1951,6 +2049,27 @@ namespace MeisterGeister.ViewModel.Bodenplan
             }
         }
 
+        public void CreatureLeft()
+        {
+            if (SelectedObject != null && SelectedObject is BattlegroundCreature)
+                SelectedObject.MoveObject(-100, 0, false);
+        }
+        public void CreatureRight()
+        {
+            if (SelectedObject != null && SelectedObject is BattlegroundCreature)
+                SelectedObject.MoveObject(100, 0, false);
+        }
+        public void CreatureUp()
+        {
+            if (SelectedObject != null && SelectedObject is BattlegroundCreature)
+                SelectedObject.MoveObject(0, -100, false);
+        }
+        public void CreatureDown()
+        {
+            if (SelectedObject != null && SelectedObject is BattlegroundCreature)
+                SelectedObject.MoveObject(0, 100, false);
+        }
+
         public void Delete()
         {
             if (SelectedObject != null)
@@ -1967,17 +2086,21 @@ namespace MeisterGeister.ViewModel.Bodenplan
         }
 
         public void Down()
-        { PlayerGridOffsetY = PlayerGridOffsetY - 80 > -ARENA_GRID_RESOLUTION ? PlayerGridOffsetY - 80 : -ARENA_GRID_RESOLUTION; }
+        { PlayerGridOffsetY = PlayerGridOffsetY - 80 > -ArenaGridSize ? PlayerGridOffsetY - 80 : -ArenaGridSize; }
 
         public void Left()
         { PlayerGridOffsetX = PlayerGridOffsetX - 80 > 0 ? PlayerGridOffsetX - 80 : 0; }
 
         public void Right()
-        { PlayerGridOffsetX = PlayerGridOffsetX + 80 <= ARENA_GRID_RESOLUTION ? PlayerGridOffsetX + 80 : ARENA_GRID_RESOLUTION; }
+        { PlayerGridOffsetX = PlayerGridOffsetX + 80 <= ArenaGridSize ? PlayerGridOffsetX + 80 : ArenaGridSize; }
 
         public void Up()
         { PlayerGridOffsetY = PlayerGridOffsetY + 80 <= 0 ? PlayerGridOffsetY + 80 : 0; }
 
+        private BattlegroundCommand _creatureLeftCommand;
+        private BattlegroundCommand _creatureRightCommand;
+        private BattlegroundCommand _creatureUpCommand;
+        private BattlegroundCommand _creatureDownCommand;
         private BattlegroundCommand _deleteCommand;
 
         private double _objectSize = 1;
@@ -2053,6 +2176,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
             ClearBattleground();
 
             var bg = new BattlegroundXMLLoadSave();
+            ObservableCollection<double> lstSettings = bg.LoadSettingsFromXML(filename);
+            GrosseMap = lstSettings.Count > 23 && lstSettings[23] == 1;
             ObservableCollection<BattlegroundBaseObject> ocloaded = bg.LoadMapFromXML(filename, LoadWithoutPictures);
 
             foreach (BattlegroundBaseObject element in ocloaded)
@@ -2098,6 +2223,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 BackgroundOffsetY = bgO.ZDisplayY;
                 BackgroundOffsetSize = (bgO as ImageObject).ObjectSize;
                 (bgO as BattlegroundBaseObject).IsVisible = false;
+
             }
             else
             {
@@ -2134,21 +2260,13 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 BitmapSource bitmapSource = new FormatConvertedBitmap(originalImage, PixelFormats.Bgra32, null, 0);
                 var wbmap = new WriteableBitmap(bitmapSource);
 
-                var h = wbmap.PixelHeight;
-                var w = wbmap.PixelWidth;
-                FogPixelData = new int[w * h];
-                var widthInByte = 4 * w;
                 (bg1 as ImageObject).ZLevel = 103;
-
-                wbmap.CopyPixels(FogPixelData, widthInByte, 0);
-                System.Drawing.Bitmap bm = BitmapFromWriteableBitmap(wbmap);
-                var img = (System.Drawing.Image)bm;
                 FogImage = wbmap;
+                ExpandFogForMap(ArenaGridSize);
                 useFog = true;
                 (bg1 as BattlegroundBaseObject).IsVisible = false;
             }
 
-            ObservableCollection<double> lstSettings = bg.LoadSettingsFromXML(filename);
             if (lstSettings.Count == 0)
             {
                 return;
@@ -2184,7 +2302,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             //Kampf auf KR setzen
             CurrKampf.KampfNeuStarten(false);
             while (CurrKampf.Kampfrunde < lstSettings[16])
-                CurrKampf.NeueKampfrunde();
+                CurrKampf.NeueKampfrunde(false);
             IsEditorModeEnabled = lstSettings[17] == 1;
 
             //Background Color
@@ -2198,9 +2316,14 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 R = Convert.ToByte(lstSettings[21])
             };
             BackgroundColor = backCol;
+            //Pos
+            if (lstSettings.Count <= 22)
+                return;
+
+            ShowCreaturePos = lstSettings[22] == 1;
         }
 
-        public void SaveBattlegroundToXML(string filename, bool GiveFeedback = true)
+        public string SaveBattlegroundToXML(string filename, bool GiveFeedback = true)
         {
             var lstSettings = new List<double>
             {
@@ -2265,9 +2388,11 @@ namespace MeisterGeister.ViewModel.Bodenplan
             lstSettings.Add(BackgroundColor.B);
             lstSettings.Add(BackgroundColor.G);
             lstSettings.Add(BackgroundColor.R);
+            lstSettings.Add(ShowCreaturePos ? 1 : 0);
+            lstSettings.Add(GrosseMap ? 1 : 0);
 
             var bg = new BattlegroundXMLLoadSave();
-            bg.SaveMapToXML(BattlegroundObjects, filename, SaveWithoutPictures, lstSettings, GiveFeedback);
+            return bg.SaveMapToXML(BattlegroundObjects, filename, SaveWithoutPictures, lstSettings, GiveFeedback);
         }
 
         private bool _loadWithoutPictures = false, _saveWithoutPictures = false;
@@ -2555,19 +2680,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
         private readonly List<BattlegroundBaseObject> stickyHeroesTempList = new List<BattlegroundBaseObject>();
 
-        private System.Drawing.Bitmap BitmapFromWriteableBitmap(WriteableBitmap writeBmp)
-        {
-            System.Drawing.Bitmap bmp;
-            using (var outStream = new MemoryStream())
-            {
-                BitmapEncoder enc = new BmpBitmapEncoder();
-                enc.Frames.Add(BitmapFrame.Create(writeBmp));
-                enc.Save(outStream);
-                bmp = new System.Drawing.Bitmap(outStream);
-            }
-            return bmp;
-        }
-
         private BitmapImage ConvertWriteableBitmapToBitmapImage(WriteableBitmap wbm)
         {
             var bmImage = new BitmapImage();
@@ -2595,15 +2707,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
             BitmapSource bitmapSource = new FormatConvertedBitmap(originalImage, PixelFormats.Bgra32, null, 0);
             var wbmap = new WriteableBitmap(bitmapSource);
 
-            var h = wbmap.PixelHeight;
-            var w = wbmap.PixelWidth;
-            FogPixelData = new int[w * h];
-            var widthInByte = 4 * w;
-
-            wbmap.CopyPixels(FogPixelData, widthInByte, 0);
-            System.Drawing.Bitmap bm = BitmapFromWriteableBitmap(wbmap);
-            var img = (System.Drawing.Image)bm;
             FogImage = wbmap;
+            ExpandFogForMap(ArenaGridSize);
             Nullable<int> i = null;
             while (File.Exists(Ressources.GetFullApplicationPathForPictures() + "Fog-of-War" + i + ".png"))
             {
@@ -2623,6 +2728,16 @@ namespace MeisterGeister.ViewModel.Bodenplan
             io.IsFogPicture = true;
             io.ZLevel = 103;
             io.IsVisible = false;
+        }
+
+        private void ExpandFogForMap(int mapSize)
+        {
+            FogImage = FogMap.Expand(FogImage, mapSize / FOG_MAP_UNITS_PER_PIXEL);
+        }
+
+        public void PaintFog(Point position, bool covered)
+        {
+            FogMap.Paint(FogImage, position, FogFreeSize, FOG_MAP_UNITS_PER_PIXEL, covered);
         }
 
         private void CreateThumbnail(string filename, BitmapSource image5)
@@ -2709,7 +2824,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 Global.CurrentKampf.Kampf.lstKämpferGleicheIni.Clear();
                 Global.CurrentKampf.Kampf.AktIniKämpfer = null;
                 Global.CurrentKampf.Kampf.KämpferIList.Clear();
-                Global.CurrentKampf.Kampf.KämpferIListImKampf.Clear();
+                //Global.CurrentKampf.Kampf.KämpferIListImKampf.Clear();
                 Global.CurrentKampf.BodenplanViewModel.RemoveCreatureAll();
                 BackgroundImage = null;
                 LoadBattlegroundFromXML(filename as string);
@@ -2717,8 +2832,14 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 BattlegroundBaseObject bg0MP4 = BattlegroundObjects.Where(t => t is MP4Object).Where(t => (t as MP4Object).IsBackgroundPicture).FirstOrDefault();
                 if (bg0MP4 != null)
                     SetBackgroundClick(bg0MP4);
-                    //IsLoadingwird im View auf False zurückgesetzt
+                //IsLoadingwird im View auf False zurückgesetzt
                 else
+                {
+                    bg0MP4 = BattlegroundObjects.Where(t => t is ImageObject && (t as ImageObject).IsBackgroundPicture).FirstOrDefault();
+                    if (bg0MP4 != null)
+                        SetBackgroundClick(bg0MP4);
+                }
+
                     IsLoading = false;
             }
         }
@@ -2933,9 +3054,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 {
                     if (SelectedObject is BattlegroundCreature)
                     {
-                        ((BattlegroundCreature)SelectedObject).TokenOversizeMod = value;
-                        //((Wesen)SelectedObject).TokenOversize = value;
-                        //((BattlegroundCreature)SelectedObject).TokenOversizeMod = value;// .ki.Kämpfer.TokenSizeMod = value;
                         if (SelectedObject is Held)
                         {
                             ((Held)SelectedObject).TokenOversize = value;
@@ -2947,6 +3065,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
                             ((Gegner)SelectedObject).TokenOversize = value;
                             Global.ContextHeld.Update<Gegner>((SelectedObject as Gegner));
                         }
+                        ((BattlegroundCreature)SelectedObject).TokenOversizeMod = value;
                     }
                 }
                 Set(ref _tokenOverszízeMod, value);
@@ -3015,7 +3134,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
             }
             else
             {
-                BackgroundImage = (obj as MP4Object).VideoUrl;
+                if (obj is MP4Object)
+                    BackgroundImage = (obj as MP4Object).VideoUrl;
             }
 
             BackgroundMP4LoadedBehavior = MediaState.Play;
@@ -3112,7 +3232,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 if (Global.CurrentKampf != null)
                 {
                     Global.CurrentKampf.Kampf.KämpferIList.CollectionChanged -= OnKämpferListeChanged;
-                    Global.CurrentKampf.Kampf.KämpferIListImKampf.CollectionChanged -= OnKämpferListeChanged;
                 }
             }
 

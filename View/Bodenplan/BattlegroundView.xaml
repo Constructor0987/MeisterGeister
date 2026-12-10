@@ -1678,6 +1678,28 @@
                                                             Opacity="{Binding Opacity}"
                                                             Source="{Binding PictureUrl}"
                                                             Stretch="Fill" />
+                                                        <Image
+                                                            Width="20"
+                                                            Height="20"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            IsHitTestVisible="False"
+                                                            Source="/DSA MeisterGeister;component/Images/Icons/General/add.png">
+                                                            <Image.Style>
+                                                                <Style TargetType="Image">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding IsMoving}" Value="True" />
+                                                                                <Condition Binding="{Binding DataContext.IsCopyingImageObject, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" Value="True" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Image.Style>
+                                                        </Image>
                                                         <Rectangle Fill="Transparent" IsHitTestVisible="False" Stroke="Black" StrokeThickness="1">
                                                             <Rectangle.Style>
                                                                 <Style TargetType="{x:Type Rectangle}">

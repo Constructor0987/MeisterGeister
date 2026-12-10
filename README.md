@@ -4,11 +4,11 @@
 *                                        *
 *        DSA MeisterGeister              *
 *                                        *
-*         Version 2.6.0.0                *
+*         Version 2.8.0.0                *
 *                                        *
 ******************************************
 
-Copyright © MeisterGeister-Team 2010-2021
+Copyright © MeisterGeister-Team 2010-2026
 http://www.meistergeister.org/
 Kontakt: info@meistergeister.org
 

@@ -14,6 +14,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         private Held_Talent _talent;
         private Held_Ausrüstung _ha; 
         private Gegner_Angriff _gegner_angriff;
+        public bool IsIndividuellHinzugefügt { get; private set; }
 
         public KämpferNahkampfwaffe(Held_Ausrüstung ha, bool bestesTalent = false)
         {
@@ -40,15 +41,14 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             }
         }
 
-        public KämpferNahkampfwaffe(Held held, Waffe waffe, Held_Talent ht)
+        public KämpferNahkampfwaffe(Held held, Waffe waffe, Held_Talent ht, bool individuellHinzugefügt = false)
         {
             if (held == null)
                 throw new ArgumentNullException("held darf nicht null sein.");
             if (waffe == null)
                 throw new ArgumentNullException("waffe darf nicht null sein.");
-            if (ht == null)
-                throw new ArgumentNullException("ht darf nicht null sein.");
             _held = held; _waffe = waffe; _talent = ht;
+            IsIndividuellHinzugefügt = individuellHinzugefügt;
         }
 
         public KämpferNahkampfwaffe(Gegner_Angriff ga)
@@ -360,6 +360,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         private Held_Talent _talent;
         private Model.Fernkampfwaffe _waffe;
         private Gegner_Angriff _gegner_angriff;
+        public bool IsIndividuellHinzugefügt { get; private set; }
 
         public KämpferFernkampfwaffe(Held_Ausrüstung ha, bool bestesTalent = false)
         {
@@ -373,9 +374,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                 _talent = _held.Held_Talent.Where(ht => ht.TalentGUID == ha.Held_Fernkampfwaffe.TalentGUID).FirstOrDefault();
         }
 
-        public KämpferFernkampfwaffe(Held held, Model.Fernkampfwaffe waffe, Held_Talent ht)
+        public KämpferFernkampfwaffe(Held held, Model.Fernkampfwaffe waffe, Held_Talent ht, bool individuellHinzugefügt = false)
         {
             _held = held; _waffe = waffe; _talent = ht;
+            IsIndividuellHinzugefügt = individuellHinzugefügt;
         }
 
         public KämpferFernkampfwaffe(Gegner_Angriff ga)

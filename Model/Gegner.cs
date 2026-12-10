@@ -743,12 +743,15 @@ namespace MeisterGeister.Model
 
         #endregion
 
-        public Gegner_Angriff(GegnerBase_Angriff angriff, Gegner gegner)
+        public Gegner_Angriff(GegnerBase_Angriff angriff, Gegner gegner, bool individuellHinzugefügt = false)
         {
             PropertyChanged += DependentProperty.PropagateINotifyProperyChanged;
             Base_Angriff = angriff;
             Gegner = gegner;
+            IsIndividuellHinzugefügt = individuellHinzugefügt;
         }
+
+        public bool IsIndividuellHinzugefügt { get; private set; }
 
         public Gegner_Angriff(string name, int at, int pa, Gegner gegner)
         {
