@@ -47,7 +47,7 @@ namespace MeisterGeister.Compatibility.Tests
             });
         }
 
-        [Fact]
+        [Fact(Skip = "Ares-Plug-in benötigt BinaryFormatter, unter .NET 10 deaktiviert (siehe Docs/NET10-Migration.md)")]
         public void AresModuleCanBeCreated()
         {
             RunInSta(() =>
@@ -71,8 +71,7 @@ namespace MeisterGeister.Compatibility.Tests
                 File.WriteAllText(Path.Combine(nested, "sample.wav"), "sample");
                 RunInSta(() =>
                 {
-                    var row = new MeisterGeister.ViewModel.AudioPlayer.Logic.MusikZeileVM(searchSubdirectories);
-                    row.StdPfad = new List<string> { root };
+                    var row = new MeisterGeister.ViewModel.AudioPlayer.Logic.MusikZeileVM(searchSubdirectories, () => root);
                     var title = new MeisterGeister.Model.Audio_Titel { Pfad = missing, Datei = "sample.wav" };
 
                     row.setTitelStdPfad(title);

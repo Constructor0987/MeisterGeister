@@ -29,6 +29,7 @@ namespace MeisterGeister.ViewModel.AudioPlayer.Logic
         #region //---- FELDER ----
 
         private readonly bool InAnderemPfadSuchen;
+        private readonly Func<string> _audioVerzeichnis;
         private MusikZeileModel _model;
         private BackgroundWorker _worker;
         private int _iterations = 50;
@@ -329,9 +330,12 @@ namespace MeisterGeister.ViewModel.AudioPlayer.Logic
         {
         }
 
-        public MusikZeileVM(bool inAnderemPfadSuchen)
+        /// <param name="audioVerzeichnis">Quelle der Standard-Verzeichnisse (durch '|' getrennt).
+        /// Ohne Angabe die Einstellung aus der Datenbank; Tests übergeben eigene Verzeichnisse.</param>
+        public MusikZeileVM(bool inAnderemPfadSuchen, Func<string> audioVerzeichnis = null)
         {
             InAnderemPfadSuchen = inAnderemPfadSuchen;
+            _audioVerzeichnis = audioVerzeichnis ?? (() => Einstellungen.AudioVerzeichnis);
             // Event-Handler zur DependentProperty-Notification
             PropertyChanged += DependentProperty.PropagateINotifyProperyChanged;
 
@@ -925,7 +929,7 @@ namespace MeisterGeister.ViewModel.AudioPlayer.Logic
         {
             char[] charsToTrim = { '\\' };
             if (StdPfad.Count > 0) StdPfad.RemoveRange(0, StdPfad.Count);
-            StdPfad.AddRange(MeisterGeister.Logic.Einstellung.Einstellungen.AudioVerzeichnis.Split(new Char[] { '|' }));
+            StdPfad.AddRange(_audioVerzeichnis().Split(new Char[] { '|' }));
         }
     }
 

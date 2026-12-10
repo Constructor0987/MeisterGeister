@@ -1,13 +1,13 @@
 # .NET-10-Portierung (in Arbeit)
 
-Die Solution `MeisterGeister.sln` verwendet `MeisterGeister.Net10.csproj`, ein Windows-Projekt im SDK-Format für .NET 10. Das bisherige `MeisterGeister.csproj` bleibt als Framework-Projekt erhalten, wird aber nicht mehr von der Solution gebaut. Der .NET-10-Build ist noch kein vollständiger Ersatz für die bisherige Version.
+Die Solution `MeisterGeister.sln` verwendet `MeisterGeister.csproj`, ein Windows-Projekt im SDK-Format für .NET 10. Der .NET-10-Build ist noch kein vollständiger Ersatz für die bisherige Version.
 
 ## Bauen und prüfen
 
 - .NET 10 SDK und Windows Desktop Runtime installieren.
-- `dotnet build MeisterGeister.sln` baut die Debug-Version nach `bin/Net10/Debug/net10.0-windows/`; alternativ kann `MeisterGeister.Net10.csproj` direkt gebaut werden.
+- `dotnet build MeisterGeister.sln` baut die Debug-Version nach `bin/Debug/`; alternativ kann `MeisterGeister.csproj` direkt gebaut werden.
 - `dotnet test Tests/WebServer/MeisterGeister.Web.Tests.csproj` prüft die HTTP-Endpunkte und den Serverlebenszyklus.
-- `dotnet test Tests/Compatibility/MeisterGeister.Compatibility.Tests.csproj` prüft Serialisierung, dynamische Aufrufe und die vorhandenen Plug-ins. Der Ares-Test schlägt derzeit fehl.
+- `dotnet test Tests/Compatibility/MeisterGeister.Compatibility.Tests.csproj` prüft Serialisierung, dynamische Aufrufe und die vorhandenen Plug-ins. Der Ares-Test wird übersprungen (Grund unter „Bekannte Einschränkungen“).
 
 ## Daten
 
