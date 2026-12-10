@@ -588,9 +588,11 @@ namespace MeisterGeister.ViewModel.Proben
                     .ToList();
 
                 var liMeta = Global.ContextHeld.Liste<Model.Talent>().Where(p => p is Model.Talent && (p as Model.Talent).IsMetaTalent);
+                // HeldListe fragt bei jedem Zugriff die Datenbank ab, darum nur einmal statt je Meta-Talent.
+                List<Model.Held> heldListe = HeldListe;
                 foreach (var talent in liMeta)
                 {
-                    foreach (var held in HeldListe)
+                    foreach (var held in heldListe)
                     {
                         MetaTalent mt = new MetaTalent(talent, held);
                         if (mt.Aktiviert)

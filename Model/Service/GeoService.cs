@@ -15,14 +15,23 @@ namespace MeisterGeister.Model.Service
     {
         public GeoService()
         {
-            LoadRouten();
         }
+
+        private bool _routenLoaded = false;
+
+        /// <summary>
+        /// Lädt alle Orte samt Strecken in den Kontext, damit das Routing sie nicht einzeln nachlädt.
+        /// Erst beim ersten Routing statt beim Programmstart: Das Laden dauert rund 3 Sekunden.
+        /// </summary>
         private void LoadRouten()
         {
+            if (_routenLoaded)
+                return;
             Context.Ort
                 .Include(o => o.StartStrecke)
                 .Include(o => o.ZielStrecke)
                 .Load();
+            _routenLoaded = true;
         }
 
         private double _maxMovementModificator = -1;
@@ -59,6 +68,7 @@ namespace MeisterGeister.Model.Service
 
         public IEnumerable<Node> GetAdjacentOrte(Ort ort)
         {
+            LoadRouten();
             //var getFastestStreckeStopWatch = Stopwatch.StartNew();
             long ortId = ort.ID;
             var result = ort.ZielStrecke.Select(o => o.StartOrt).Concat(ort.StartStrecke.Select(o => o.ZielOrt));
@@ -69,6 +79,7 @@ namespace MeisterGeister.Model.Service
 
         public IEnumerable<Strecke> GetStreckenToTarget(Ort sourceOrt, Ort targetOrt, SearchParametersRouting conditions)
         {
+            LoadRouten();
             var targetOrtId = targetOrt.ID;
             var strecken = sourceOrt.StartStrecke
                 .Where(s => (s.Ziel == targetOrtId))
