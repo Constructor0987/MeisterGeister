@@ -47,8 +47,17 @@ namespace MeisterGeister.Model.Service {
             get {
                 if (ServiceBase._context == null) {
                     lock (ServiceBase.syncRoot) {
-                        if (ServiceBase._context == null)
-                            ServiceBase._context = new DatabaseDSAEntities(ConnectionString);
+                        if (ServiceBase._context == null) {
+                            DatabaseDSAEntities context = new DatabaseDSAEntities(ConnectionString);
+                            // Verbindung offen halten: Sonst öffnet und schließt EF sie bei jeder Abfrage (~50 ms).
+                            // Schlägt das fehl, öffnet EF die Verbindung wie bisher je Abfrage (und meldet den Fehler dort).
+                            try {
+                                context.Connection.Open();
+                            } catch (Exception e) {
+                                Debug.WriteLine(e.Message);
+                            }
+                            ServiceBase._context = context;
+                        }
                     }
                 }
                 return ServiceBase._context;
