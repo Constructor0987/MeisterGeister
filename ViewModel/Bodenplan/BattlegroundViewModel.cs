@@ -2323,7 +2323,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             ShowCreaturePos = lstSettings[22] == 1;
         }
 
-        public void SaveBattlegroundToXML(string filename, bool GiveFeedback = true)
+        public string SaveBattlegroundToXML(string filename, bool GiveFeedback = true)
         {
             var lstSettings = new List<double>
             {
@@ -2392,7 +2392,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             lstSettings.Add(GrosseMap ? 1 : 0);
 
             var bg = new BattlegroundXMLLoadSave();
-            bg.SaveMapToXML(BattlegroundObjects, filename, SaveWithoutPictures, lstSettings, GiveFeedback);
+            return bg.SaveMapToXML(BattlegroundObjects, filename, SaveWithoutPictures, lstSettings, GiveFeedback);
         }
 
         private bool _loadWithoutPictures = false, _saveWithoutPictures = false;

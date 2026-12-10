@@ -20,8 +20,11 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
 {
     public class BattlegroundXMLLoadSave
     {
-        public void SaveMapToXML(ObservableCollection<BattlegroundBaseObject> bbo, String filename, bool SaveWithoutPictures, List<double> Settings, bool GiveFeedback = true)
+        /// <returns>null bei Erfolg, sonst die Fehlermeldung.</returns>
+        public string SaveMapToXML(ObservableCollection<BattlegroundBaseObject> bbo, String filename, bool SaveWithoutPictures, List<double> Settings, bool GiveFeedback = true)
         {
+            //Erst in eine Hilfsdatei schreiben, damit bei einem Fehler die vorhandene Datei erhalten bleibt
+            string tempDatei = filename + ".tmp";
             try
             {
                 //Run needed serializationfunktion - remove all BattlegroundCreature objects
@@ -145,21 +148,39 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                     dtSettings.Rows[0]["GrosseMap"] = Settings[23];
                     xmlH.AddObsDT(dtSettings);
                 }
-                using (StreamWriter wr = new StreamWriter(filename))
+                using (StreamWriter wr = new StreamWriter(tempDatei))
                 {
                     xs.Serialize(wr, xmlH);
-                    wr.Close();
                 }
+                File.Move(tempDatei, filename, true);
                 if (GiveFeedback)
                     ViewHelper.Popup("Datei erfolgreich gespeichert");
+                return null;
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException
+                || e is XmlException || e is InvalidOperationException)
             {
-                Console.WriteLine("[IOEXCEPTION] [SAVE] " + e.Message);
+                Console.WriteLine("[EXCEPTION] [SAVE] " + e);
+                if (GiveFeedback)
+                    ViewHelper.Popup("Die Datei konnte nicht gespeichert werden:" + Environment.NewLine + e.Message);
+                return e.Message;
             }
-            catch (XmlException e)
+            finally
             {
-                Console.WriteLine("[XmlEXCEPTION] [SERIALIZE]" + e.Message);
+                DeleteTempFile(tempDatei);
+            }
+        }
+
+        private static void DeleteTempFile(string pfad)
+        {
+            try
+            {
+                if (File.Exists(pfad))
+                    File.Delete(pfad);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Console.WriteLine("[EXCEPTION] [SAVE] " + e.Message);
             }
         }
 

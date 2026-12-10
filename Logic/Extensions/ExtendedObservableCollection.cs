@@ -89,22 +89,26 @@ namespace MeisterGeister.Logic.Extensions
             if (supressNotification)
                 _unterdrückeOnCollectionChanged = true;
 
-            bool removedItems = false;
             ArrayList oldItems = new ArrayList();
+            int startingIndex = 0;
 
             foreach (T o in objects)
             {
-                Remove(o);
+                int index = IndexOf(o);
+                if (index < 0)
+                    continue;
+                RemoveAt(index);
                 oldItems.Add(o);
-                removedItems = true;
+                startingIndex = index;
             }
             if (supressNotification)
             {
                 _unterdrückeOnCollectionChanged = false;
                 //OnPropertyChanged(new PropertyChangedEventArgs("Count"));
                 //OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
-                if (removedItems)
-                    OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, oldItems));
+                //Der Index zählt nur bei genau einem Element, bei mehreren erhält die GUI einen Reset
+                if (oldItems.Count > 0)
+                    OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, oldItems, startingIndex));
             }
         }
 
