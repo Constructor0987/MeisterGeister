@@ -235,6 +235,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                 dt.Rows[dt.Rows.Count - 1]["Angriffsaktionen"] = (o as BattlegroundCreature).ki.Angriffsaktionen;
 
                 dt.Rows[dt.Rows.Count - 1]["IstImKampf"] = (o as BattlegroundCreature).ki.IstImKampf;
+                dt.Rows[dt.Rows.Count - 1]["IndividuellHinzugefuegteWaffenGUIDs"] = (o as BattlegroundCreature).ki.IndividuellHinzugefuegteWaffenGUIDs;
             }
             return dt;
         }
@@ -286,6 +287,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Columns.Add("Angriffsaktionen");
             dt.Columns.Add("IstImKampf");
             dt.Columns.Add("RotateFrameDegrees");
+            dt.Columns.Add("IndividuellHinzugefuegteWaffenGUIDs");
             return dt;
         }
 
@@ -564,6 +566,14 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                                 }
                                 catch { }
                             }
+                        }
+
+                        if (drow.Table.Columns.Contains("IndividuellHinzugefuegteWaffenGUIDs") &&
+                            !drow.IsNull("IndividuellHinzugefuegteWaffenGUIDs") &&
+                            (bObj as BattlegroundCreature)?.ki != null)
+                        {
+                            (bObj as BattlegroundCreature).ki.RestoreIndividuellHinzugefuegteWaffen(
+                                Convert.ToString(drow["IndividuellHinzugefuegteWaffenGUIDs"]));
                         }
                     }
                     stream.Close();

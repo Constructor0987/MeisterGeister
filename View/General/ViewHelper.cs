@@ -21,6 +21,28 @@ namespace MeisterGeister.View.General
     /// </summary>
     public static class ViewHelper
     {
+        public static Screen GetScreenOtherThanMainWindow()
+        {
+            var screens = Screen.AllScreens;
+            if (screens.Length == 0)
+                return null;
+            if (screens.Length == 1)
+                return screens[0];
+
+            var mainWindow = System.Windows.Application.Current?.MainWindow;
+            var mainWindowHandle = mainWindow == null
+                ? IntPtr.Zero
+                : new System.Windows.Interop.WindowInteropHelper(mainWindow).Handle;
+            var mainWindowScreen = mainWindowHandle == IntPtr.Zero
+                ? null
+                : Screen.FromHandle(mainWindowHandle);
+
+            return screens.FirstOrDefault(screen => mainWindowScreen != null
+                && !String.Equals(screen.DeviceName, mainWindowScreen.DeviceName, StringComparison.OrdinalIgnoreCase))
+                ?? screens.FirstOrDefault(screen => !screen.Primary)
+                ?? screens[0];
+        }
+
         public static void Popup(string msg)
         {
             System.Windows.MessageBox.Show(msg);

@@ -189,6 +189,12 @@ namespace MeisterGeister.ViewModel.Bodenplan
             set { Set(ref _isMoving, value); }
         }
 
+        public bool IsCopyingImageObject
+        {
+            get { return _isCopyingImageObject; }
+            set { Set(ref _isCopyingImageObject, value); }
+        }
+
         public bool LeftShiftPressed
         {
             get { return _leftShiftPressed; }
@@ -287,6 +293,28 @@ namespace MeisterGeister.ViewModel.Bodenplan
             return imageobject;
         }
 
+        public ImageObject DuplicateImageObject(ImageObject source)
+        {
+            var copy = new ImageObject(source.PictureUrl, source.ImagePositionX, source.ImagePositionY)
+            {
+                _imageOriginalWidth = source._imageOriginalWidth,
+                _imageOriginalHeigth = source._imageOriginalHeigth,
+                ObjectXMLColor = source.ObjectXMLColor,
+                FillColor = source.FillColor,
+                StrokeThickness = source.StrokeThickness,
+                Opacity = source.Opacity,
+                ZLevel = source.ZLevel,
+                ZDisplayX = source.ZDisplayX,
+                ZDisplayY = source.ZDisplayY,
+                RotateAngle = source.RotateAngle,
+                ObjectSize = source.ObjectSize,
+                ImageWidth = source.ImageWidth,
+                ImageHeight = source.ImageHeight,
+                IsVisible = source.IsVisible
+            };
+            BattlegroundObjects.Add(copy);
+            return copy;
+        }
 
         public MP4Object CreateVideoObject(string vidurl, Point p)
         {
@@ -606,59 +634,26 @@ namespace MeisterGeister.ViewModel.Bodenplan
             }
 
 
-            int xPoint = 0, yPoint = 0;
-            System.Windows.Forms.Screen SpielerScreen = null;
-            foreach (System.Windows.Forms.Screen objActualScreen in System.Windows.Forms.Screen.AllScreens.ToList())
-            {
-                if (!objActualScreen.Primary)
-                    SpielerScreen = objActualScreen;
-            }
-            if (SpielerScreen != null)
-            {
-                xPoint = SpielerScreen.Bounds.Location.X + 20;
-                yPoint = SpielerScreen.Bounds.Location.Y + 20;
-            }
+            var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+            if (playerScreen == null)
+                return;
 
-            var maxRight = ((SpielerScreen != null) ? SpielerScreen.WorkingArea.Width : Screen.AllScreens[0].WorkingArea.Right) / dx;
-            var maxDown = ((SpielerScreen != null) ? SpielerScreen.WorkingArea.Height : Screen.AllScreens[0].WorkingArea.Height) / dx;
+            var workingArea = playerScreen.WorkingArea;
+            var bounds = playerScreen.Bounds;
+            var maxRight = workingArea.Width / dx;
+            var maxDown = workingArea.Height / dy;
 
             KampfWindow.SizeToContent = SizeToContent.Manual;
-            KampfWindow.Left = (h == System.Windows.HorizontalAlignment.Left) ?
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.X / dx : 0) :
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.X / dx + maxRight - KampfWindow.Width :
-                                            (Screen.AllScreens[0].WorkingArea.Width /dx - KampfWindow.Width));
-
-            KampfWindow.Top = (v == System.Windows.VerticalAlignment.Top) ?
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.Y / dy : 0):
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.Y /dy + maxDown - KampfWindow.Height: 
-                                            (Screen.AllScreens[0].WorkingArea.Height /dy - KampfWindow.Height ));
+            KampfWindow.Left = (h == System.Windows.HorizontalAlignment.Left)
+                ? bounds.Left / dx
+                : bounds.Left / dx + maxRight - KampfWindow.Width;
+            KampfWindow.Top = (v == System.Windows.VerticalAlignment.Top)
+                ? bounds.Top / dy
+                : bounds.Top / dy + maxDown - KampfWindow.Height;
         }
 
         public void SetIniWindowWidth(bool doWindowMove = false)
         {
-            if (doWindowMove)
-            {
-                if ((Screen.AllScreens.Length > 1 &&
-                     KampfWindow.Left > Screen.AllScreens[0].WorkingArea.Width +
-                        Screen.AllScreens[1].WorkingArea.Width * .5) ||
-                    (Screen.AllScreens.Length == 1 &&
-                     KampfWindow.Left > Screen.AllScreens[0].WorkingArea.Width * .5))
-                {
-                    KampfWindow.Left = (Screen.AllScreens.Length > 1) ?
-                        Screen.AllScreens[0].WorkingArea.Width +
-                        Screen.AllScreens[1].WorkingArea.Width - KampfWindow.Width
-                         :
-
-                        Screen.AllScreens[0].WorkingArea.Width - KampfWindow.Width;
-                    if (Screen.AllScreens.Length > 1 &&
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive)
-                    {
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Width =
-                            Screen.AllScreens[1].WorkingArea.Width - KampfWindow.Width;
-                    }
-                }
-            }
-
             KampfWindow.MinWidth = 430 * ScaleKampfGrid;
 
             var MaxPA = Global.CurrentKampf.Kampf.KämpferIListImKampf.Count() > 0?
@@ -669,6 +664,14 @@ namespace MeisterGeister.ViewModel.Bodenplan
             int preSpaltenBreite = 220 + MaxPA * 28;
             KampfWindow.Width = (width1Ini * anzInisInKR + preSpaltenBreite) * ScaleKampfGrid;
             ((KampfInfoView)KampfWindow.Content).scrViewer.ScrollToLeftEnd();
+
+            if (doWindowMove)
+            {
+                SetIniWindowPosition();
+                var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+                if (Screen.AllScreens.Length > 1 && SpielerScreenActive && SpielerScreenWindow != null)
+                    SpielerScreenWindow.Width = playerScreen.WorkingArea.Width - KampfWindow.Width;
+            }
         }
 
         /// <summary>
@@ -706,6 +709,8 @@ namespace MeisterGeister.ViewModel.Bodenplan
         private double _bewegungZuvor = 0;
 
         private bool _isMoving;
+
+        private bool _isCopyingImageObject;
 
         private bool _leftShiftPressed = false;
 
@@ -1536,6 +1541,92 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 AddCreature(k.Kämpfer);
             }
             CenterMeisterView(null);
+        }
+
+        public Gegner DuplicateCreature(Gegner source, Point dropPosition)
+        {
+            if (source == null || source.GegnerBase == null || source.IsHeld)
+                return null;
+
+            KämpferInfo sourceInfo = source.ki;
+            var copy = new Gegner(source.GegnerBase)
+            {
+                Name = GetNextCreatureName(source.Name),
+                Bild = source.Bild,
+                Token = source.Token,
+                TokenOversize = source.TokenOversize,
+                Position = source.Position,
+                HinweisText = source.HinweisText,
+                ObjectSize = source.ObjectSize,
+                keineWeiterenAuswirkungenBeiWunden = true
+            };
+
+            Trefferzone[] woundZones =
+            {
+                Trefferzone.Kopf, Trefferzone.Brust, Trefferzone.ArmL, Trefferzone.ArmR,
+                Trefferzone.Bauch, Trefferzone.BeinL, Trefferzone.BeinR, Trefferzone.Unlokalisiert
+            };
+            foreach (Trefferzone zone in woundZones)
+                copy.WundenByZone[zone] = source.WundenByZone[zone];
+
+            copy.LebensenergieAktuell = source.LebensenergieAktuell;
+            copy.AusdauerAktuell = source.AusdauerAktuell;
+            copy.AstralenergieAktuell = source.AstralenergieAktuell;
+            copy.KarmaenergieAktuell = source.KarmaenergieAktuell;
+            copy.keineWeiterenAuswirkungenBeiWunden = source.keineWeiterenAuswirkungenBeiWunden;
+
+            Global.CurrentKampf.Kampf.KämpferIList.Add(copy, sourceInfo == null ? 2 : sourceInfo.Team);
+            AddCreature(copy);
+
+            var copyCreature = copy as BattlegroundCreature;
+            copyCreature.ObjectSize = source.ObjectSize;
+            copyCreature.SightLineSektor = source.SightLineSektor;
+            copyCreature.RotateImageDegrees = source.RotateImageDegrees;
+            copyCreature.RotateFrameDegrees = source.RotateFrameDegrees;
+            copyCreature.SightAreaLength = source.SightAreaLength;
+            copyCreature.ShowLebensbalken = source.ShowLebensbalken;
+            copyCreature.Opacity = source.Opacity;
+            copyCreature.ZLevel = source.ZLevel;
+            copyCreature.MoveObject(dropPosition.X - copyCreature.CreatureXPic, dropPosition.Y - copyCreature.CreatureYPic, false);
+            copyCreature.CalculateSightArea();
+
+            if (sourceInfo != null && copy.ki != null)
+                copy.ki.RestoreIndividuellHinzugefuegteWaffen(sourceInfo.IndividuellHinzugefuegteWaffenGUIDs);
+
+            return copy;
+        }
+
+        private string GetNextCreatureName(string sourceName)
+        {
+            string baseName = sourceName ?? "Wesen";
+            int suffixStart = baseName.LastIndexOf(" (", StringComparison.Ordinal);
+            if (suffixStart >= 0 && baseName.EndsWith(")", StringComparison.Ordinal))
+            {
+                int existingNumber;
+                if (Int32.TryParse(baseName.Substring(suffixStart + 2, baseName.Length - suffixStart - 3), out existingNumber))
+                    baseName = baseName.Substring(0, suffixStart);
+            }
+
+            int highestNumber = 0;
+            foreach (string name in Global.CurrentKampf.Kampf.KämpferIList
+                .Where(k => k.Kämpfer is Gegner)
+                .Select(k => k.Kämpfer.Name))
+            {
+                if (name == baseName)
+                {
+                    highestNumber = Math.Max(highestNumber, 1);
+                    continue;
+                }
+
+                if (name == null || !name.StartsWith(baseName + " (", StringComparison.CurrentCulture) || !name.EndsWith(")", StringComparison.Ordinal))
+                    continue;
+
+                int number;
+                if (Int32.TryParse(name.Substring(baseName.Length + 2, name.Length - baseName.Length - 3), out number))
+                    highestNumber = Math.Max(highestNumber, number);
+            }
+
+            return String.Format("{0} ({1})", baseName, highestNumber + 1);
         }
 
         public void AddCreature(IKämpfer kämpfer)

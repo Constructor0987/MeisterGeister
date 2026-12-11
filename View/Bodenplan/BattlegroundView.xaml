@@ -1241,16 +1241,12 @@
                                                                 <Style TargetType="{x:Type MenuItem}">
                                                                     <Setter Property="ItemsSource" Value="{x:Null}" />
                                                                     <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding ki.Kämpfer.Fernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="false">
+                                                                        <DataTrigger Binding="{Binding ki.KampfFernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="false">
                                                                             <Setter Property="Command" Value="{Binding DataContext.OnBtnUmwandelnFernkampf, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
                                                                         </DataTrigger>
-                                                                        <MultiDataTrigger>
-                                                                            <MultiDataTrigger.Conditions>
-                                                                                <Condition Binding="{Binding ki.Kämpfer.Fernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="true" />
-                                                                                <Condition Binding="{Binding IsHeld}" Value="True" />
-                                                                            </MultiDataTrigger.Conditions>
-                                                                            <Setter Property="ItemsSource" Value="{Binding ki.Kämpfer.Fernkampfwaffen}" />
-                                                                        </MultiDataTrigger>
+                                                                        <DataTrigger Binding="{Binding ki.KampfFernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="true">
+                                                                            <Setter Property="ItemsSource" Value="{Binding ki.KampfFernkampfwaffen}" />
+                                                                        </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </MenuItem.Style>
@@ -1678,6 +1674,28 @@
                                                             Opacity="{Binding Opacity}"
                                                             Source="{Binding PictureUrl}"
                                                             Stretch="Fill" />
+                                                        <Image
+                                                            Width="20"
+                                                            Height="20"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            IsHitTestVisible="False"
+                                                            Source="/DSA MeisterGeister;component/Images/Icons/General/add.png">
+                                                            <Image.Style>
+                                                                <Style TargetType="Image">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding IsMoving}" Value="True" />
+                                                                                <Condition Binding="{Binding DataContext.IsCopyingImageObject, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" Value="True" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Image.Style>
+                                                        </Image>
                                                         <Rectangle Fill="Transparent" IsHitTestVisible="False" Stroke="Black" StrokeThickness="1">
                                                             <Rectangle.Style>
                                                                 <Style TargetType="{x:Type Rectangle}">

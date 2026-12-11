@@ -22,6 +22,245 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
     [Serializable]
     public class KämpferInfo : ViewModelBase, IDisposable
     {
+        #region Weapons
+
+        private readonly Dictionary<Ausrüstung, List<KämpferNahkampfwaffe>> _zusätzlicheNahkampfwaffen = new Dictionary<Ausrüstung, List<KämpferNahkampfwaffe>>();
+        private readonly Dictionary<Ausrüstung, List<KämpferFernkampfwaffe>> _zusätzlicheFernkampfwaffen = new Dictionary<Ausrüstung, List<KämpferFernkampfwaffe>>();
+        private readonly Dictionary<Ausrüstung, List<Gegner_Angriff>> _zusätzlicheGegnerAngriffe = new Dictionary<Ausrüstung, List<Gegner_Angriff>>();
+        private Base.CommandBase _onWaffeHinzufuegen;
+        private Base.CommandBase _onWaffeEntfernen;
+        private string _waffenFilter = String.Empty;
+
+        public List<Ausrüstung> WaffenListe
+        {
+            get { return Global.ContextInventar.WaffenAusrüstungListe; }
+        }
+
+        public string WaffenFilter
+        {
+            get { return _waffenFilter; }
+            set
+            {
+                if (_waffenFilter == value)
+                    return;
+
+                _waffenFilter = value;
+                OnChanged(nameof(WaffenFilter));
+                OnChanged(nameof(GefilterteWaffenListe));
+            }
+        }
+
+        public List<Ausrüstung> GefilterteWaffenListe
+        {
+            get
+            {
+                if (String.IsNullOrWhiteSpace(WaffenFilter))
+                    return new List<Ausrüstung>();
+
+                return WaffenListe.Where(a => a.Name != null &&
+                    a.Name.IndexOf(WaffenFilter.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
+            }
+        }
+
+        public IList<KämpferNahkampfwaffe> KampfNahkampfwaffen
+        {
+            get
+            {
+                var held = Kämpfer as Held;
+                var waffen = held == null ? new List<KämpferNahkampfwaffe>() : held.Nahkampfwaffen.ToList();
+                waffen.AddRange(_zusätzlicheNahkampfwaffen.Values.SelectMany(w => w));
+                return waffen;
+            }
+        }
+
+        public IList<IFernkampfwaffe> KampfFernkampfwaffen
+        {
+            get
+            {
+                var waffen = Kämpfer == null ? new List<IFernkampfwaffe>() : Kämpfer.Fernkampfwaffen.ToList();
+                waffen.AddRange(_zusätzlicheFernkampfwaffen.Values.SelectMany(w => w));
+                waffen.AddRange(_zusätzlicheGegnerAngriffe.Values.SelectMany(a => a)
+                    .Where(a => a.Base_Angriff != null && (a.Reichweite ?? 0) > 0 && a.AT > 0)
+                    .Select(a => (IFernkampfwaffe)new KämpferFernkampfwaffe(a)));
+                return waffen;
+            }
+        }
+
+        public IList<Gegner_Angriff> KampfAngriffe
+        {
+            get
+            {
+                var gegner = Kämpfer as Gegner;
+                var angriffe = gegner == null ? new List<Gegner_Angriff>() : gegner.Angriffe.ToList();
+                angriffe.AddRange(_zusätzlicheGegnerAngriffe.Values.SelectMany(a => a));
+                return angriffe;
+            }
+        }
+
+        public string IndividuellHinzugefuegteWaffenGUIDs
+        {
+            get
+            {
+                return String.Join(";", _zusätzlicheNahkampfwaffen.Keys
+                    .Concat(_zusätzlicheFernkampfwaffen.Keys)
+                    .Concat(_zusätzlicheGegnerAngriffe.Keys)
+                    .Select(ausrüstung => ausrüstung.AusrüstungGUID)
+                    .Distinct()
+                    .Select(guid => guid.ToString("D")));
+            }
+        }
+
+        public void RestoreIndividuellHinzugefuegteWaffen(string gespeicherteGuids)
+        {
+            if (String.IsNullOrWhiteSpace(gespeicherteGuids))
+                return;
+
+            foreach (string guidText in gespeicherteGuids.Split(';'))
+            {
+                Guid guid;
+                if (!Guid.TryParse(guidText, out guid))
+                    continue;
+
+                Ausrüstung ausrüstung = Global.ContextInventar.AusruestungListe
+                    .FirstOrDefault(a => a.AusrüstungGUID == guid);
+                if (ausrüstung != null)
+                    WaffeHinzufuegen(ausrüstung);
+            }
+        }
+
+        public Base.CommandBase OnWaffeHinzufuegen
+        {
+            get
+            {
+                if (_onWaffeHinzufuegen == null)
+                    _onWaffeHinzufuegen = new Base.CommandBase(WaffeHinzufuegen, null);
+                return _onWaffeHinzufuegen;
+            }
+        }
+
+        public Base.CommandBase OnWaffeEntfernen
+        {
+            get
+            {
+                if (_onWaffeEntfernen == null)
+                    _onWaffeEntfernen = new Base.CommandBase(WaffeEntfernen, null);
+                return _onWaffeEntfernen;
+            }
+        }
+
+        private void WaffeHinzufuegen(object parameter)
+        {
+            var ausrüstung = parameter as Ausrüstung;
+            if (ausrüstung == null || Kämpfer == null ||
+                _zusätzlicheNahkampfwaffen.ContainsKey(ausrüstung) ||
+                _zusätzlicheFernkampfwaffen.ContainsKey(ausrüstung) ||
+                _zusätzlicheGegnerAngriffe.ContainsKey(ausrüstung))
+                return;
+
+            var held = Kämpfer as Held;
+            if (held != null)
+            {
+                if (ausrüstung.Waffe != null)
+                {
+                    var talent = Held_Waffe.GetBestesHeldTalent(held, ausrüstung.Waffe);
+                    _zusätzlicheNahkampfwaffen.Add(ausrüstung, new List<KämpferNahkampfwaffe>
+                    {
+                        new KämpferNahkampfwaffe(held, ausrüstung.Waffe, talent, true)
+                    });
+                }
+                if (ausrüstung.Fernkampfwaffe != null)
+                {
+                    var talent = Held_Fernkampfwaffe.GetBestesHeldTalent(held, ausrüstung.Fernkampfwaffe);
+                    _zusätzlicheFernkampfwaffen.Add(ausrüstung, new List<KämpferFernkampfwaffe>
+                    {
+                        new KämpferFernkampfwaffe(held, ausrüstung.Fernkampfwaffe, talent, true)
+                    });
+                }
+            }
+            else
+            {
+                var gegner = Kämpfer as Gegner;
+                if (gegner == null)
+                    return;
+
+                var angreife = new List<Gegner_Angriff>();
+                if (ausrüstung.Waffe != null)
+                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromWaffe(ausrüstung.Waffe, gegner.GegnerBase), angreife);
+                if (ausrüstung.Fernkampfwaffe != null)
+                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromFernkampfwaffe(ausrüstung.Fernkampfwaffe, gegner.GegnerBase), angreife);
+                if (angreife.Count == 0)
+                    return;
+                _zusätzlicheGegnerAngriffe.Add(ausrüstung, angreife);
+            }
+
+            WaffenFilter = String.Empty;
+            NotifyKampfwaffenChanged();
+        }
+
+        private void AddGegnerAngriff(Gegner gegner, GegnerBase_Angriff basisAngriff, IList<Gegner_Angriff> angriffe)
+        {
+            if (basisAngriff == null)
+                return;
+
+            string name = basisAngriff.Name;
+            int index = 0;
+            while (KampfAngriffe.Any(existing => existing.Name == name))
+                name = String.Format("{0} ({1})", basisAngriff.Name, ++index);
+
+            basisAngriff.Name = name;
+            angriffe.Add(new Gegner_Angriff(basisAngriff, gegner, true));
+        }
+
+        private void WaffeEntfernen(object parameter)
+        {
+            bool entfernt = false;
+            foreach (var paar in _zusätzlicheNahkampfwaffen.ToList())
+            {
+                if (paar.Value.Contains(parameter as KämpferNahkampfwaffe))
+                {
+                    _zusätzlicheNahkampfwaffen.Remove(paar.Key);
+                    entfernt = true;
+                    break;
+                }
+            }
+            if (!entfernt)
+            {
+                foreach (var paar in _zusätzlicheFernkampfwaffen.ToList())
+                {
+                    if (paar.Value.Contains(parameter as KämpferFernkampfwaffe))
+                    {
+                        _zusätzlicheFernkampfwaffen.Remove(paar.Key);
+                        entfernt = true;
+                        break;
+                    }
+                }
+            }
+            if (!entfernt)
+            {
+                foreach (var paar in _zusätzlicheGegnerAngriffe.ToList())
+                {
+                    if (paar.Value.Contains(parameter as Gegner_Angriff))
+                    {
+                        _zusätzlicheGegnerAngriffe.Remove(paar.Key);
+                        entfernt = true;
+                        break;
+                    }
+                }
+            }
+
+            if (entfernt)
+                NotifyKampfwaffenChanged();
+        }
+
+        private void NotifyKampfwaffenChanged()
+        {
+            OnChanged(nameof(KampfNahkampfwaffen));
+            OnChanged(nameof(KampfFernkampfwaffen));
+            OnChanged(nameof(KampfAngriffe));
+        }
+
+        #endregion
+
         #region Commands
 
         private Base.CommandBase _onWesenPlaylistClick = null;

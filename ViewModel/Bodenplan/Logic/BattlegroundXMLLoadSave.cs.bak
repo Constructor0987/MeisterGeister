@@ -20,15 +20,20 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
 {
     public class BattlegroundXMLLoadSave
     {
-        public void SaveMapToXML(ObservableCollection<BattlegroundBaseObject> bbo, String filename, bool SaveWithoutPictures, List<double> Settings, bool GiveFeedback = true)
+        /// <returns>null bei Erfolg, sonst die Fehlermeldung.</returns>
+        public string SaveMapToXML(ObservableCollection<BattlegroundBaseObject> bbo, String filename, bool SaveWithoutPictures, List<double> Settings, bool GiveFeedback = true)
         {
+            //Erst in eine Hilfsdatei schreiben, damit bei einem Fehler die vorhandene Datei erhalten bleibt
+            string tempDatei = filename + ".tmp";
             try
             {
                 //Run needed serializationfunktion - remove all BattlegroundCreature objects
                 ObservableCollection<BattlegroundBaseObject> bboWithoutHeroes = new ObservableCollection<BattlegroundBaseObject>();
                 foreach (var o in bbo)
                 {
-                    if (!(o is BattlegroundCreature) && 
+                    if (!(o is BattlegroundCreature) &&
+                        !(o is TurnMarker) &&
+                        !o.IsDistanceMeasurement &&
                         ((o is ImageObject && !SaveWithoutPictures) || 
                         (!(o is ImageObject)) ||
                         (!(o is MP4Object))) &&
@@ -44,7 +49,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                 foreach (var o in bbo)
                 {
                     if (o is BattlegroundCreature)
-                    {
+                    {                        
                         DataTable dtCreature = CreateStructurCreatureTbl(o as BattlegroundCreature);
                         dtCreature = AddCreatureInfo(dtCreature, o as BattlegroundCreature);
                         bboHeroes.Add(dtCreature);
@@ -104,6 +109,10 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                     dtSettings.Columns.Add("BackgroundColorG");
                     dtSettings.Columns.Add("BackgroundColorR");
 
+                    //Pos
+                    dtSettings.Columns.Add("ShowCreaturePos");
+                    dtSettings.Columns.Add("GrosseMap");
+
                     dtSettings.Rows.Add();
                     dtSettings.Rows[0]["BackgroundOffsetSize"] = Settings[0];
                     dtSettings.Rows[0]["BackgroundOffsetX"] = Settings[1];
@@ -134,23 +143,44 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                     dtSettings.Rows[0]["BackgroundColorG"] = Settings[20];
                     dtSettings.Rows[0]["BackgroundColorR"] = Settings[21];
 
+                    //Pos
+                    dtSettings.Rows[0]["ShowCreaturePos"] = Settings[22];
+                    dtSettings.Rows[0]["GrosseMap"] = Settings[23];
                     xmlH.AddObsDT(dtSettings);
                 }
-                using (StreamWriter wr = new StreamWriter(filename))
+                using (StreamWriter wr = new StreamWriter(tempDatei))
                 {
                     xs.Serialize(wr, xmlH);
-                    wr.Close();
                 }
+                File.Move(tempDatei, filename, true);
                 if (GiveFeedback)
                     ViewHelper.Popup("Datei erfolgreich gespeichert");
+                return null;
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException
+                || e is XmlException || e is InvalidOperationException)
             {
-                Console.WriteLine("[IOEXCEPTION] [SAVE] " + e.Message);
+                Console.WriteLine("[EXCEPTION] [SAVE] " + e);
+                if (GiveFeedback)
+                    ViewHelper.Popup("Die Datei konnte nicht gespeichert werden:" + Environment.NewLine + e.Message);
+                return e.Message;
             }
-            catch (XmlException e)
+            finally
             {
-                Console.WriteLine("[XmlEXCEPTION] [SERIALIZE]" + e.Message);
+                DeleteTempFile(tempDatei);
+            }
+        }
+
+        private static void DeleteTempFile(string pfad)
+        {
+            try
+            {
+                if (File.Exists(pfad))
+                    File.Delete(pfad);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Console.WriteLine("[EXCEPTION] [SAVE] " + e.Message);
             }
         }
 
@@ -170,6 +200,8 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Rows[dt.Rows.Count - 1]["ZDisplayY"] = o.ZDisplayY;
             dt.Rows[dt.Rows.Count - 1]["ZLevel"] = o.ZLevel;
             dt.Rows[dt.Rows.Count - 1]["SightLineSektor"] = o.SightLineSektor;
+            dt.Rows[dt.Rows.Count - 1]["RotateImageDegrees"] = o.RotateImageDegrees;
+            dt.Rows[dt.Rows.Count - 1]["RotateFrameDegrees"] = o.RotateFrameDegrees;
             dt.Rows[dt.Rows.Count - 1]["HinweisText"] = (o as IKämpfer).HinweisText;
             dt.Rows[dt.Rows.Count - 1]["KämpferTempName"] = (o is Gegner) ? (o as Gegner).KämpferTempName: null;
             dt.Rows[dt.Rows.Count - 1]["ObjectSize"] = o.ObjectSize;
@@ -178,8 +210,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Rows[dt.Rows.Count - 1]["KarmaenergieAktuell"] = (o is Gegner) ? (o as Gegner).KarmaenergieAktuell : (o as Held).KarmaenergieAktuell;
             dt.Rows[dt.Rows.Count - 1]["AusdauerAktuell"] = (o is Gegner) ? (o as Gegner).AusdauerAktuell : (o as Held).AusdauerAktuell;
             dt.Rows[dt.Rows.Count - 1]["AstralenergieAktuell"] = (o is Gegner) ? (o as Gegner).AstralenergieAktuell : (o as Held).AstralenergieAktuell;
-            dt.Rows[dt.Rows.Count - 1]["IstAnführer"] = (o as Wesen).ki.IstAnführer;
-
+            
             dt.Rows[dt.Rows.Count - 1]["Wunden"] = (o is Gegner) ? (o as Gegner).Wunden : (o as Held).Wunden;
             dt.Rows[dt.Rows.Count - 1]["WundenByZoneUnlokalisiert"] = (o as IKämpfer).WundenByZone[Trefferzone.Unlokalisiert];
             dt.Rows[dt.Rows.Count - 1]["WundenByZoneArmL"] = (o as IKämpfer).WundenByZone[Trefferzone.ArmL];
@@ -192,13 +223,19 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Rows[dt.Rows.Count - 1]["WundenByZoneKopf"] = (o as IKämpfer).WundenByZone[Trefferzone.Kopf];
             dt.Rows[dt.Rows.Count - 1]["WundenByZoneRücken"] = (o as IKämpfer).WundenByZone[Trefferzone.Rücken];
 
-            dt.Rows[dt.Rows.Count - 1]["Initiative"] = (o as BattlegroundCreature).ki.Initiative;
             dt.Rows[dt.Rows.Count - 1]["GUID"] = (o is Gegner) ? (o as Gegner).GegnerBaseGUID : (o as Held).HeldGUID;
-            dt.Rows[dt.Rows.Count - 1]["LichtquelleMeter"] = (o as BattlegroundCreature).ki.LichtquelleMeter;
-            dt.Rows[dt.Rows.Count - 1]["IstUnsichtbar"] = (o as BattlegroundCreature).ki.IstUnsichtbar;
-            dt.Rows[dt.Rows.Count - 1]["Angriffsaktionen"] = (o as BattlegroundCreature).ki.Angriffsaktionen;
 
-            dt.Rows[dt.Rows.Count - 1]["IstImKampf"] = (o as BattlegroundCreature).ki.IstImKampf;
+            //Nur Informationen speichern, wenn der Kämpfer noch aktiv sein kann (nicht bei LeP<0)
+            if ((o as BattlegroundCreature).ki != null)
+            {
+                dt.Rows[dt.Rows.Count - 1]["IstAnführer"] = (o as Wesen).ki.IstAnführer;
+                dt.Rows[dt.Rows.Count - 1]["Initiative"] = (o as BattlegroundCreature).ki.Initiative;
+                dt.Rows[dt.Rows.Count - 1]["LichtquelleMeter"] = (o as BattlegroundCreature).ki.LichtquelleMeter;
+                dt.Rows[dt.Rows.Count - 1]["IstUnsichtbar"] = (o as BattlegroundCreature).ki.IstUnsichtbar;
+                dt.Rows[dt.Rows.Count - 1]["Angriffsaktionen"] = (o as BattlegroundCreature).ki.Angriffsaktionen;
+
+                dt.Rows[dt.Rows.Count - 1]["IstImKampf"] = (o as BattlegroundCreature).ki.IstImKampf;
+            }
             return dt;
         }
 
@@ -219,6 +256,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Columns.Add("ZDisplayY");
             dt.Columns.Add("ZLevel");
             dt.Columns.Add("SightLineSektor");
+            dt.Columns.Add("RotateImageDegrees");
             dt.Columns.Add("HinweisText");
             dt.Columns.Add("KämpferTempName");
             dt.Columns.Add("ObjectSize");
@@ -247,6 +285,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
             dt.Columns.Add("IstUnsichtbar");
             dt.Columns.Add("Angriffsaktionen");
             dt.Columns.Add("IstImKampf");
+            dt.Columns.Add("RotateFrameDegrees");
             return dt;
         }
 
@@ -301,6 +340,14 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                                 back.Add(Convert.ToDouble(drow["BackgroundColorB"]));
                                 back.Add(Convert.ToDouble(drow["BackgroundColorG"]));
                                 back.Add(Convert.ToDouble(drow["BackgroundColorR"]));
+                            }
+                            if (drow.ItemArray.Length > 22)
+                            {
+                                back.Add(Convert.ToDouble(drow["ShowCreaturePos"]));
+                            }
+                            if (dt.Columns.Contains("GrosseMap") && !drow.IsNull("GrosseMap"))
+                            {
+                                back.Add(Convert.ToDouble(drow["GrosseMap"]));
                             }
                         }
                     }
@@ -357,23 +404,24 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                         DataRow drow = dt.Rows[0];
 
                         BattlegroundBaseObject bObj = Global.ContextHeld.HeldenGruppeListe.FirstOrDefault(t => t.ToString() == dt.TableName);
-                        if (bObj != null && Global.CurrentKampf.Kampf.Kämpfer.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer) == null)
+                        if (bObj != null && Global.CurrentKampf.Kampf.KämpferIList.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer) == null)
                         {
-                            Global.ContextHeld.Insert<Model.Held>(bObj as Held);
-                            Global.CurrentKampf.Kampf.Kämpfer.Add(bObj as Held, 1);
-                            (bObj as Held).ki = Global.CurrentKampf?.Kampf?.Kämpfer?.FirstOrDefault(t => t.Kämpfer == bObj as Held);
+                            Held held = bObj as Held;
+                            bObj = held;
                         }
                         if (bObj == null && drow.ItemArray.Length > 12)
                         {
                             GegnerBase gb = Global.ContextHeld.Liste<GegnerBase>().FirstOrDefault(t => t.GegnerBaseGUID.ToString() == drow["GUID"].ToString());
                             if (gb != null)
                             {
-                                Gegner gegner = new Model.Gegner(gb);
+                                Gegner gegner = new Gegner(gb);
+                                var gegner_name = gegner.Name;
+                                int j = 1;
+                                while (Global.CurrentKampf.Kampf.KämpferIList.Any(k => k.Kämpfer.Name == gegner_name))
+                                    gegner_name = String.Format("{0} ({1})", gegner.Name, ++j);
+                                gegner.Name = gegner_name;
+                           
                                 bObj = gegner;
-
-                                Global.ContextHeld.Insert<Model.Gegner>(gegner);
-                                Global.CurrentKampf.Kampf.Kämpfer.Add(gegner, 2);
-                                gegner.ki = Global.CurrentKampf?.Kampf?.Kämpfer?.FirstOrDefault(t => t.Kämpfer == gegner);
                             }                            
                         }
                         if (bObj != null)
@@ -394,12 +442,20 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                             if (drow.ItemArray.Length > 12)
                             {
                                 (bObj as BattlegroundCreature).SightLineSektor = Convert.ToInt32(drow["SightLineSektor"]);
+                                var creature = (BattlegroundCreature)bObj;
+                                creature.RotateImageDegrees = drow.Table.Columns.Contains("RotateImageDegrees") && !drow.IsNull("RotateImageDegrees")
+                                    ? Convert.ToDouble(drow["RotateImageDegrees"])
+                                    : 0;
+                                creature.RotateFrameDegrees = drow.Table.Columns.Contains("RotateFrameDegrees") && !drow.IsNull("RotateFrameDegrees")
+                                    ? Convert.ToDouble(drow["RotateFrameDegrees"])
+                                    : BattlegroundCreature.GetLegacyFrameRotation(creature.SightLineSektor, creature.RotateImageDegrees);
 
                                 (bObj as IKämpfer).HinweisText = drow["HinweisText"].ToString();
                                 (bObj as BattlegroundCreature).ObjectSize = Convert.ToDouble(drow["ObjectSize"]);
 
                                 if (bObj is Gegner)
                                 {
+                                    Global.ContextHeld.Insert<Gegner>(bObj as Gegner);
                                     (bObj as Gegner).LebensenergieAktuell = Convert.ToInt32(drow["LebensenergieAktuell"]);
                                     (bObj as Gegner).KarmaenergieAktuell = Convert.ToInt32(drow["KarmaenergieAktuell"]);
                                     (bObj as Gegner).AusdauerAktuell = Convert.ToInt32(drow["AusdauerAktuell"]);
@@ -407,7 +463,6 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
 
                                     if (drow.Table.Columns.Contains("KämpferTempName"))
                                         (bObj as Gegner).KämpferTempName = drow["KämpferTempName"].ToString();
-                                    (bObj as Wesen).ki.IstAnführer = Convert.ToBoolean(drow["IstAnführer"]);
 
                                     (bObj as IKämpfer).keineWeiterenAuswirkungenBeiWunden = true;
                                     (bObj as Gegner).Wunden = Convert.ToInt32(drow["Wunden"]);
@@ -422,9 +477,6 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                                     (bObj as IKämpfer).WundenByZone[Trefferzone.Kopf] = Convert.ToInt32(drow["WundenByZoneKopf"]);
                                     (bObj as IKämpfer).WundenByZone[Trefferzone.Rücken] = Convert.ToInt32(drow["WundenByZoneRücken"]);
                                     (bObj as IKämpfer).keineWeiterenAuswirkungenBeiWunden = false;
-                                    (bObj as Wesen).ki.Initiative = Convert.ToInt32(drow["Initiative"]);
-                                    if (drow.Table.Columns.Contains("Angriffsaktionen"))
-                                        (bObj as Wesen).ki.Angriffsaktionen = Convert.ToInt32(drow["Angriffsaktionen"]);
                                 }
                                 else
                                 {
@@ -438,9 +490,7 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                                         (bObj as Held).LebensenergieAktuell = Convert.ToInt32(drow["LebensenergieAktuell"]);
                                         (bObj as Held).KarmaenergieAktuell = Convert.ToInt32(drow["KarmaenergieAktuell"]);
                                         (bObj as Held).AusdauerAktuell = Convert.ToInt32(drow["AusdauerAktuell"]);
-                                        //(bObj as Held).AusdauerAktuell = Convert.ToInt32(drow["AusdauerMax"]);
                                         (bObj as Held).AstralenergieAktuell = Convert.ToInt32(drow["AstralenergieAktuell"]);
-                                        (bObj as Wesen).ki.IstAnführer = Convert.ToBoolean(drow["IstAnführer"]);
 
                                         (bObj as IKämpfer).keineWeiterenAuswirkungenBeiWunden = true;
                                         if (drow["Wunden"].ToString() != "")
@@ -456,19 +506,60 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
                                         (bObj as IKämpfer).WundenByZone[Trefferzone.Kopf] = Convert.ToInt32(drow["WundenByZoneKopf"]);
                                         (bObj as IKämpfer).WundenByZone[Trefferzone.Rücken] = Convert.ToInt32(drow["WundenByZoneRücken"]);
                                         (bObj as IKämpfer).keineWeiterenAuswirkungenBeiWunden = false;
-                                        if (Global.CurrentKampf.Kampf.Kämpfer.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer) != null)
-                                            Global.CurrentKampf.Kampf.Kämpfer.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer).Initiative = Convert.ToInt32(drow["Initiative"]);
+                                        if (Global.CurrentKampf.Kampf.KämpferIList.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer) != null)
+                                            Global.CurrentKampf.Kampf.KämpferIList.FirstOrDefault(t => t.Kämpfer == bObj as IKämpfer).Initiative = Convert.ToInt32(drow["Initiative"]);
                                     }
-                                    (bObj as Held).ki.Initiative = Convert.ToInt32(drow["Initiative"]);
-                                    if (drow.Table.Columns.Contains("Angriffsaktionen"))
-                                        (bObj as Held).ki.Angriffsaktionen = Convert.ToInt32(drow["Angriffsaktionen"]);
+              
                                 }
 
+                            }
+                        }
+
+                        if (bObj is Gegner)
+                        {
+                            Global.CurrentKampf.Kampf.KämpferIList.Add(bObj as Gegner, 2);
+
+                            try
+                            {
+                                if ((bObj as Wesen).ki == null)
+                                { }
+                                (bObj as Wesen).ki.IstAnführer = Convert.ToBoolean(drow["IstAnführer"]);
+                                (bObj as Wesen).ki.Initiative = Convert.ToInt32(drow["Initiative"]);
+                                if (drow.Table.Columns.Contains("Angriffsaktionen"))
+                                    (bObj as Wesen).ki.Angriffsaktionen = Convert.ToInt32(drow["Angriffsaktionen"]);
+
+                                (bObj as BattlegroundCreature).ki.LichtquelleMeter = Convert.ToDouble(drow["LichtquelleMeter"]);
+                                (bObj as Wesen).ki.IstUnsichtbar = Convert.ToBoolean(drow["IstUnsichtbar"]);
+                                if (drow.Table.Columns.Contains("IstImKampf") && Convert.ToBoolean(drow["IstImKampf"]) == false)
+                                    (bObj as Wesen).ki.IstImKampf = Convert.ToBoolean(drow["IstImKampf"]);
+                         //       if (!(bObj as Wesen).ki.IstImKampf)
+                         //           Global.CurrentKampf.Kampf.KämpferIListImKampf.Remove((bObj as Wesen).ki);
+                                if (drow.Table.Columns.Contains("KämpferTempName"))
+                                    (bObj as Gegner).KämpferTempName = Convert.ToString(drow["KämpferTempName"]);
+                            }
+                            catch { }
+                        }
+                        else
+                        if (bObj is Held)
+                        {
+                            KämpferInfo ki = null;
+                            if (!Global.CurrentKampf.Kampf.KämpferIList.Any(k => k.Kämpfer == bObj))
+                            {
+                                ki = new KämpferInfo(bObj as Held, Global.CurrentKampf.Kampf);
+                                Global.CurrentKampf.Kampf.KämpferIList.Add(bObj as Held);
+
+                                (bObj as Wesen).ki.IstAnführer = Convert.ToBoolean(drow["IstAnführer"]);
+                                (bObj as Held).ki.Initiative = Convert.ToInt32(drow["Initiative"]);
+                                if (drow.Table.Columns.Contains("Angriffsaktionen"))
+                                    (bObj as Held).ki.Angriffsaktionen = Convert.ToInt32(drow["Angriffsaktionen"]);
+
                                 try
-                                { 
+                                {
                                     (bObj as BattlegroundCreature).ki.LichtquelleMeter = Convert.ToDouble(drow["LichtquelleMeter"]);
                                     (bObj as Wesen).ki.IstUnsichtbar = Convert.ToBoolean(drow["IstUnsichtbar"]);
-                                    if (drow.Table.Columns.Contains("IstImKampf"))
+
+                                    //Aus dem Kampf wieder entfernen wenn Nicht Aktiv im Kampf
+                                    if (drow.Table.Columns.Contains("IstImKampf") && Convert.ToBoolean(drow["IstImKampf"]) == false)
                                         (bObj as Wesen).ki.IstImKampf = Convert.ToBoolean(drow["IstImKampf"]);
                                 }
                                 catch { }
