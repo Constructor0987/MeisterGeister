@@ -409,37 +409,26 @@ namespace MeisterGeister.View.Bodenplan
             };
             VM.KampfWindow.SizeChanged += (object sender, SizeChangedEventArgs e) =>
             {
-                if ((System.Windows.Forms.Screen.AllScreens.Length > 1 &&
-                     VM.KampfWindow.Left > System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width +
-                        System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width * .5) ||
-                    (System.Windows.Forms.Screen.AllScreens.Length == 1 &&
-                     VM.KampfWindow.Left > System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width * .5))
+                if (infoView.scrViewer.ScrollableWidth > 0)
                 {
-                    VM.KampfWindow.Left = (System.Windows.Forms.Screen.AllScreens.Length > 1) ?
-                        System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width +
-                        System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width - VM.KampfWindow.Width +
-                        (e.PreviousSize.Width - e.NewSize.Width) :
-
-                        System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width - VM.KampfWindow.Width;
-                    if (System.Windows.Forms.Screen.AllScreens.Length > 1 &&
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive)
-                    {
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Width =
-                            System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width - VM.KampfWindow.Width;
-                    }
-
-                    if (infoView.scrViewer.ScrollableWidth > 0)
-                    {
-                        var anzInisDavor = Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Count(t => t.Kampfrunde < Global.CurrentKampf.Kampf.Kampfrunde);
-                        var width1Ini = infoView.scrViewer.ExtentWidth / Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Count();
-                        infoView.scrViewer.ScrollToHorizontalOffset(width1Ini * anzInisDavor);
-                    }
-
-                    if (VM.IniWidthStart != Math.Round(VM.KampfWindow.Width / VM.ScaleKampfGrid))
-                    {
-                        VM.IniWidthStart = Math.Round(VM.KampfWindow.Width / VM.ScaleKampfGrid);
-                    }
+                    var anzInisDavor = Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Count(t => t.Kampfrunde < Global.CurrentKampf.Kampf.Kampfrunde);
+                    var width1Ini = infoView.scrViewer.ExtentWidth / Global.CurrentKampf.Kampf.InitiativListe.Aktionszeiten.Count();
+                    infoView.scrViewer.ScrollToHorizontalOffset(width1Ini * anzInisDavor);
                 }
+
+                if (VM.IniWidthStart != Math.Round(VM.KampfWindow.Width / VM.ScaleKampfGrid))
+                {
+                    VM.IniWidthStart = Math.Round(VM.KampfWindow.Width / VM.ScaleKampfGrid);
+                }
+
+                var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+                if (System.Windows.Forms.Screen.AllScreens.Length > 1 &&
+                    VM.SpielerScreenActive && VM.SpielerScreenWindow != null)
+                {
+                    VM.SpielerScreenWindow.Width = playerScreen.WorkingArea.Width - VM.KampfWindow.Width;
+                }
+
+                VM.SetIniWindowPosition();
             };
 
             if (VM.SpielerScreenWindow != null)
@@ -457,22 +446,16 @@ namespace MeisterGeister.View.Bodenplan
             VM.KampfWindow.MinWidth = 460;
             VM.IniWidthStart = VM.KampfWindow.Width;
             VM.KampfWindow.Width = Math.Round(VM.IniWidthStart * VM.ScaleKampfGrid);
-            VM.KampfWindow.Top = 0;
-
-            var maxRight = Math.Max(
-                System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Right,
-                System.Windows.Forms.Screen.AllScreens.Length > 1 ?
-                    System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Right : 0);
-            VM.KampfWindow.Left = maxRight - Math.Round(VM.IniWidthStart * VM.ScaleKampfGrid);
+            VM.SetIniWindowPosition();
 
             VM.IsShowIniKampf = true;
-            if (Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive &&
-                Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Left >= System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width)
+            var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+            if (VM.SpielerScreenActive && VM.SpielerScreenWindow != null && playerScreen != null)
             {
-                Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.WindowState = WindowState.Normal;
-                Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.WindowStyle = WindowStyle.None;
-                Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Width = System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width - Math.Round(VM.IniWidthStart * VM.ScaleKampfGrid);
-                Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Height = System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Height;
+                VM.SpielerScreenWindow.WindowState = WindowState.Normal;
+                VM.SpielerScreenWindow.WindowStyle = WindowStyle.None;
+                VM.SpielerScreenWindow.Width = playerScreen.WorkingArea.Width - VM.KampfWindow.Width;
+                VM.SpielerScreenWindow.Height = playerScreen.WorkingArea.Height;
             }
         }
 
@@ -532,10 +515,9 @@ namespace MeisterGeister.View.Bodenplan
                     VM.SpielerScreenWindow.Topmost = false;
                 }
 
-                if (Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive &&
-                    Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Left >= System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width)
+                if (VM.SpielerScreenActive && VM.SpielerScreenWindow != null)
                 {
-                    Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.WindowState = WindowState.Maximized;
+                    VM.SpielerScreenWindow.WindowState = WindowState.Maximized;
                     Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.WindowStyle = WindowStyle.None;
                 }
             }
@@ -664,6 +646,7 @@ namespace MeisterGeister.View.Bodenplan
         };
 
         private Cursor _kämpferCursor = null;
+        private Point? _kämpferCursorDpiScale = null;
         private Point? _kämpferPoint = null;
         private bool _mouseClickedOnCreature = false;
         private bool _movementControlPressed = false;
@@ -671,7 +654,36 @@ namespace MeisterGeister.View.Bodenplan
         private MenuItem _openMenuItem = null;
 
         [DllImport("User32.dll")]
-        private static extern bool SetCursorPos(int X, int Y);
+        private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+        [DllImport("User32.dll", SetLastError = true)]
+        private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpiContext);
+
+        [DllImport("Shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+
+        private static Point GetMonitorDpiScale(IntPtr windowHandle)
+        {
+            var monitor = MonitorFromWindow(windowHandle, 2);
+            if (monitor == IntPtr.Zero)
+                throw new InvalidOperationException("Der Monitor des Hauptfensters konnte nicht ermittelt werden.");
+
+            IntPtr previousContext = SetThreadDpiAwarenessContext(new IntPtr(-4));
+            if (previousContext == IntPtr.Zero)
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+
+            try
+            {
+                int result = GetDpiForMonitor(monitor, 0, out uint dpiX, out uint dpiY);
+                Marshal.ThrowExceptionForHR(result);
+                return new Point(dpiX / 96.0, dpiY / 96.0);
+            }
+            finally
+            {
+                if (SetThreadDpiAwarenessContext(previousContext) == IntPtr.Zero)
+                    throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            }
+        }
 
         private void ArenaGrid_GiveFeedback(object sender, GiveFeedbackEventArgs e)
         {
@@ -679,61 +691,61 @@ namespace MeisterGeister.View.Bodenplan
             {
                 if (e.Effects == DragDropEffects.Copy || e.Effects == DragDropEffects.Move)
                 {
-                    if (_kämpferCursor == null && _kämpferPoint != null)
+                    if (_kämpferPoint != null)
                     {
-                        var creature = (BattlegroundCreature)VM.SelectedObject;
-                        var creatureBounds = ArenaGrid.TransformToVisual(Application.Current.MainWindow).TransformBounds(
-                            new Rect(0, 0, creature.CreatureWidthPic, creature.CreatureHeightPic));
-                        Point curMousePosScreen = GetMousePosition();
-                        var factorX = (VM.CurrentMousePositionX - creature.CreatureXPic) / creature.CreatureWidthPic;
-                        var factorY = (VM.CurrentMousePositionY - creature.CreatureYPic) / creature.CreatureHeightPic;
-
-                        //Get DPI Scaling from MainProgramm
-                        Matrix m = PresentationSource.FromVisual(Application.Current.MainWindow).CompositionTarget.TransformToDevice;
-                        var dx = m.M11;
-                        var dy = m.M22;
-                        var cursorWidth = creatureBounds.Width * dx;
-                        var cursorHeight = creatureBounds.Height * dy;
-                        var minusX = (int)(cursorWidth * factorX);
-                        var minusY = (int)(cursorHeight * factorY);
-
-                        SetCursorPos((int)curMousePosScreen.X - minusX, (int)curMousePosScreen.Y - minusY);
-
-                        if (!_copyCreatureOnDrop)
+                        var mainWindow = Application.Current.MainWindow;
+                        Point dpiScale = GetMonitorDpiScale(new WindowInteropHelper(mainWindow).Handle);
+                        bool isInitialCursor = _kämpferCursor == null;
+                        if (isInitialCursor || !_kämpferCursorDpiScale.HasValue || _kämpferCursorDpiScale.Value != dpiScale)
                         {
-                            VM.MoveObject(VM.SelectedObject.ZDisplayX, VM.SelectedObject.ZDisplayY, VM.CurrentMousePositionX, VM.CurrentMousePositionY);
-                            _xMovingOld = VM.CurrentMousePositionX;
-                            _yMovingOld = VM.CurrentMousePositionY;
-                            VM.SelectedObject.MoveObject(VM.CurrentMousePositionX, VM.CurrentMousePositionY, true);
-                        }
+                            var creature = (BattlegroundCreature)VM.SelectedObject;
+                            var creatureBounds = ArenaGrid.TransformToVisual(Application.Current.MainWindow).TransformBounds(
+                                new Rect(0, 0, creature.CreatureWidthPic, creature.CreatureHeightPic));
+                            double factorX = (VM.CurrentMousePositionX - creature.CreatureXPic) / creature.CreatureWidthPic;
+                            double factorY = (VM.CurrentMousePositionY - creature.CreatureYPic) / creature.CreatureHeightPic;
+                            var cursorHotspot = new Point(
+                                creatureBounds.Width * dpiScale.X * factorX,
+                                creatureBounds.Height * dpiScale.Y * factorY);
 
-                        var img = new Image
-                        {
-                            Width = creatureBounds.Width * dx,
-                            Height = creatureBounds.Height * dy,
-                            Stretch = Stretch.Fill
-                        };
-                        try
-                        {
-                            RotateTransform aRotateTransform = new RotateTransform();
-                            aRotateTransform.CenterX = img.Width / 2;
-                            aRotateTransform.CenterY = img.Height / 2;
-                            aRotateTransform.Angle = (VM.SelectedObject as BattlegroundCreature).RotateImageDegrees;
-                            img.RenderTransform = aRotateTransform;
+                            if (isInitialCursor && !_copyCreatureOnDrop)
+                            {
+                                _xMovingOld = VM.CurrentMousePositionX;
+                                _yMovingOld = VM.CurrentMousePositionY;
+                                VM.SelectedObject.MoveObject(
+                                    VM.CurrentMousePositionX - factorX * creature.CreatureWidthPic + creature.CreatureX - creature.CreatureXPic,
+                                    VM.CurrentMousePositionY - factorY * creature.CreatureHeightPic + creature.CreatureY - creature.CreatureYPic,
+                                    true);
+                            }
 
-                            if ((VM.SelectedObject as BattlegroundCreature).ki != null &&
-                                (VM.SelectedObject as BattlegroundCreature).ki.Kämpfer.Bild != (VM.SelectedObject as BattlegroundCreature).CreatureImage.Tag?.ToString())
-                                (VM.SelectedObject as BattlegroundCreature).CreatureImage = (VM.SelectedObject as BattlegroundCreature).SetCreatrueImage(img);
-                            img.Source = (VM.SelectedObject as BattlegroundCreature).CreatureImage.Source;
+                            var img = new Image
+                            {
+                                Width = creatureBounds.Width * dpiScale.X,
+                                Height = creatureBounds.Height * dpiScale.Y,
+                                Stretch = Stretch.Fill
+                            };
+                            try
+                            {
+                                RotateTransform aRotateTransform = new RotateTransform();
+                                aRotateTransform.CenterX = img.Width / 2;
+                                aRotateTransform.CenterY = img.Height / 2;
+                                aRotateTransform.Angle = creature.RotateImageDegrees;
+                                img.RenderTransform = aRotateTransform;
 
-                            _kämpferCursor = CreateCursor(img);
-                        }
-                        catch (Exception ex)
-                        {
-                            ViewHelper.ShowError("IMAGE Fehler" + Environment.NewLine + "Beim Creieren des Icons von " + (VM.SelectedObject as BattlegroundCreature).ki.Kämpfer.Name +
-                                " ist ein Fehler aufgetreten." + Environment.NewLine + "pic: " + (ArenaGrid.SelectedItem as IKämpfer).Bild, ex);
-                            img.Source = new BitmapImage(new Uri("pack://application:,,,/DSA MeisterGeister;component/Images/Icons/General/fragezeichen.png", UriKind.Absolute));
-                            _kämpferCursor = CreateCursor(img);
+                                if (creature.ki != null &&
+                                    creature.ki.Kämpfer.Bild != creature.CreatureImage.Tag?.ToString())
+                                    creature.CreatureImage = creature.SetCreatrueImage(img);
+                                img.Source = creature.CreatureImage.Source;
+
+                                _kämpferCursor = CreateCursor(img, cursorHotspot);
+                            }
+                            catch (Exception ex)
+                            {
+                                ViewHelper.ShowError("IMAGE Fehler" + Environment.NewLine + "Beim Creieren des Icons von " + creature.ki.Kämpfer.Name +
+                                    " ist ein Fehler aufgetreten." + Environment.NewLine + "pic: " + (ArenaGrid.SelectedItem as IKämpfer).Bild, ex);
+                                img.Source = new BitmapImage(new Uri("pack://application:,,,/DSA MeisterGeister;component/Images/Icons/General/fragezeichen.png", UriKind.Absolute));
+                                _kämpferCursor = CreateCursor(img, cursorHotspot);
+                            }
+                            _kämpferCursorDpiScale = dpiScale;
                         }
                     }
                     if (_kämpferCursor != null)
@@ -1092,15 +1104,7 @@ namespace MeisterGeister.View.Bodenplan
                                 {
 
                                     if (VM.miWaffeSelected == null)
-                                        if (((ListBox)sender).SelectedItem as Held != null)
-                                            VM.miWaffeSelected = (((ListBox)sender).SelectedItem as Held).Fernkampfwaffen.FirstOrDefault();
-                                        else
-                                        {
-                                            if (Global.CurrentKampf.SelectedKämpfer != null)
-                                                VM.miWaffeSelected = Global.CurrentKampf.SelectedKämpfer.Kämpfer.Fernkampfwaffen.FirstOrDefault();
-                                            else if (menuitem.DataContext.GetType() == typeof(Gegner))
-                                                VM.miWaffeSelected = ((Gegner)menuitem.DataContext).Fernkampfwaffen.FirstOrDefault();
-                                        }
+                                        VM.miWaffeSelected = mi.Manöver.Ausführender.KampfFernkampfwaffen.FirstOrDefault();
 
                                     mi.UmwandelnFernkampf.Execute(VM.miWaffeSelected);
                                 }
@@ -1279,6 +1283,11 @@ namespace MeisterGeister.View.Bodenplan
 
         public static Cursor CreateCursor(UIElement element)
         {
+            return CreateCursor(element, new Point());
+        }
+
+        public static Cursor CreateCursor(UIElement element, Point hotSpot)
+        {
             element.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             element.Arrange(new Rect(new Point(), element.DesiredSize));
 
@@ -1298,18 +1307,18 @@ namespace MeisterGeister.View.Bodenplan
                 encoder.Save(ms);
                 using (var bmp = new System.Drawing.Bitmap(ms))
                 {
-                    return InternalCreateCursor(bmp);
+                    return InternalCreateCursor(bmp, hotSpot);
                 }
             }
         }
 
-        private static Cursor InternalCreateCursor(System.Drawing.Bitmap bmp)
+        private static Cursor InternalCreateCursor(System.Drawing.Bitmap bmp, Point hotSpot)
         {
             var iconInfo = new NativeMethods.IconInfo();
             NativeMethods.GetIconInfo(bmp.GetHicon(), ref iconInfo);
 
-            iconInfo.xHotspot = 0;
-            iconInfo.yHotspot = 0;
+            iconInfo.xHotspot = Math.Max(0, Math.Min(bmp.Width - 1, (int)Math.Round(hotSpot.X)));
+            iconInfo.yHotspot = Math.Max(0, Math.Min(bmp.Height - 1, (int)Math.Round(hotSpot.Y)));
             iconInfo.fIcon = false;
 
             SafeIconHandle cursorHandle = NativeMethods.CreateIconIndirect(ref iconInfo);
@@ -1354,6 +1363,7 @@ namespace MeisterGeister.View.Bodenplan
             }
             VM.IsMoving = false;
             _kämpferCursor = null;
+            _kämpferCursorDpiScale = null;
 
             try
             {

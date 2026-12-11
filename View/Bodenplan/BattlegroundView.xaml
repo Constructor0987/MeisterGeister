@@ -1241,16 +1241,12 @@
                                                                 <Style TargetType="{x:Type MenuItem}">
                                                                     <Setter Property="ItemsSource" Value="{x:Null}" />
                                                                     <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding ki.Kämpfer.Fernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="false">
+                                                                        <DataTrigger Binding="{Binding ki.KampfFernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="false">
                                                                             <Setter Property="Command" Value="{Binding DataContext.OnBtnUmwandelnFernkampf, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
                                                                         </DataTrigger>
-                                                                        <MultiDataTrigger>
-                                                                            <MultiDataTrigger.Conditions>
-                                                                                <Condition Binding="{Binding ki.Kämpfer.Fernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="true" />
-                                                                                <Condition Binding="{Binding IsHeld}" Value="True" />
-                                                                            </MultiDataTrigger.Conditions>
-                                                                            <Setter Property="ItemsSource" Value="{Binding ki.Kämpfer.Fernkampfwaffen}" />
-                                                                        </MultiDataTrigger>
+                                                                        <DataTrigger Binding="{Binding ki.KampfFernkampfwaffen.Count, ConverterParameter=2, Converter={StaticResource IsEqualOrGreaterThanConverter1}}" Value="true">
+                                                                            <Setter Property="ItemsSource" Value="{Binding ki.KampfFernkampfwaffen}" />
+                                                                        </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </MenuItem.Style>

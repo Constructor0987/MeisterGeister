@@ -634,59 +634,26 @@ namespace MeisterGeister.ViewModel.Bodenplan
             }
 
 
-            int xPoint = 0, yPoint = 0;
-            System.Windows.Forms.Screen SpielerScreen = null;
-            foreach (System.Windows.Forms.Screen objActualScreen in System.Windows.Forms.Screen.AllScreens.ToList())
-            {
-                if (!objActualScreen.Primary)
-                    SpielerScreen = objActualScreen;
-            }
-            if (SpielerScreen != null)
-            {
-                xPoint = SpielerScreen.Bounds.Location.X + 20;
-                yPoint = SpielerScreen.Bounds.Location.Y + 20;
-            }
+            var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+            if (playerScreen == null)
+                return;
 
-            var maxRight = ((SpielerScreen != null) ? SpielerScreen.WorkingArea.Width : Screen.AllScreens[0].WorkingArea.Right) / dx;
-            var maxDown = ((SpielerScreen != null) ? SpielerScreen.WorkingArea.Height : Screen.AllScreens[0].WorkingArea.Height) / dx;
+            var workingArea = playerScreen.WorkingArea;
+            var bounds = playerScreen.Bounds;
+            var maxRight = workingArea.Width / dx;
+            var maxDown = workingArea.Height / dy;
 
             KampfWindow.SizeToContent = SizeToContent.Manual;
-            KampfWindow.Left = (h == System.Windows.HorizontalAlignment.Left) ?
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.X / dx : 0) :
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.X / dx + maxRight - KampfWindow.Width :
-                                            (Screen.AllScreens[0].WorkingArea.Width /dx - KampfWindow.Width));
-
-            KampfWindow.Top = (v == System.Windows.VerticalAlignment.Top) ?
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.Y / dy : 0):
-                ((SpielerScreen != null) ? SpielerScreen.Bounds.Location.Y /dy + maxDown - KampfWindow.Height: 
-                                            (Screen.AllScreens[0].WorkingArea.Height /dy - KampfWindow.Height ));
+            KampfWindow.Left = (h == System.Windows.HorizontalAlignment.Left)
+                ? bounds.Left / dx
+                : bounds.Left / dx + maxRight - KampfWindow.Width;
+            KampfWindow.Top = (v == System.Windows.VerticalAlignment.Top)
+                ? bounds.Top / dy
+                : bounds.Top / dy + maxDown - KampfWindow.Height;
         }
 
         public void SetIniWindowWidth(bool doWindowMove = false)
         {
-            if (doWindowMove)
-            {
-                if ((Screen.AllScreens.Length > 1 &&
-                     KampfWindow.Left > Screen.AllScreens[0].WorkingArea.Width +
-                        Screen.AllScreens[1].WorkingArea.Width * .5) ||
-                    (Screen.AllScreens.Length == 1 &&
-                     KampfWindow.Left > Screen.AllScreens[0].WorkingArea.Width * .5))
-                {
-                    KampfWindow.Left = (Screen.AllScreens.Length > 1) ?
-                        Screen.AllScreens[0].WorkingArea.Width +
-                        Screen.AllScreens[1].WorkingArea.Width - KampfWindow.Width
-                         :
-
-                        Screen.AllScreens[0].WorkingArea.Width - KampfWindow.Width;
-                    if (Screen.AllScreens.Length > 1 &&
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive)
-                    {
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Width =
-                            Screen.AllScreens[1].WorkingArea.Width - KampfWindow.Width;
-                    }
-                }
-            }
-
             KampfWindow.MinWidth = 430 * ScaleKampfGrid;
 
             var MaxPA = Global.CurrentKampf.Kampf.KämpferIListImKampf.Count() > 0?
@@ -697,6 +664,14 @@ namespace MeisterGeister.ViewModel.Bodenplan
             int preSpaltenBreite = 220 + MaxPA * 28;
             KampfWindow.Width = (width1Ini * anzInisInKR + preSpaltenBreite) * ScaleKampfGrid;
             ((KampfInfoView)KampfWindow.Content).scrViewer.ScrollToLeftEnd();
+
+            if (doWindowMove)
+            {
+                SetIniWindowPosition();
+                var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+                if (Screen.AllScreens.Length > 1 && SpielerScreenActive && SpielerScreenWindow != null)
+                    SpielerScreenWindow.Width = playerScreen.WorkingArea.Width - KampfWindow.Width;
+            }
         }
 
         /// <summary>
@@ -1612,7 +1587,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
             copyCreature.ShowLebensbalken = source.ShowLebensbalken;
             copyCreature.Opacity = source.Opacity;
             copyCreature.ZLevel = source.ZLevel;
-            copyCreature.MoveObject(dropPosition.X - copyCreature.CreatureX, dropPosition.Y - copyCreature.CreatureY, false);
+            copyCreature.MoveObject(dropPosition.X - copyCreature.CreatureXPic, dropPosition.Y - copyCreature.CreatureYPic, false);
             copyCreature.CalculateSightArea();
 
             if (sourceInfo != null && copy.ki != null)

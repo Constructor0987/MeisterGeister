@@ -382,7 +382,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
 
         public KämpferFernkampfwaffe(Gegner_Angriff ga)
         {
+            if (ga == null)
+                throw new ArgumentNullException("ga darf nicht null sein.");
             _gegner_angriff = ga;
+            IsIndividuellHinzugefügt = ga.IsIndividuellHinzugefügt;
         }
 
         //public Logic.IKämpfer Kämpfer
@@ -555,7 +558,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         {
             get
             {
-                return _waffe.Pfad;
+                return _waffe == null ? null : _waffe.Pfad;
             }
         }
 

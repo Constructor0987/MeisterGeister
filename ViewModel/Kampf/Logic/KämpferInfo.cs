@@ -77,9 +77,11 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         {
             get
             {
-                var held = Kämpfer as Held;
-                var waffen = held == null ? new List<IFernkampfwaffe>() : held.Fernkampfwaffen.ToList();
+                var waffen = Kämpfer == null ? new List<IFernkampfwaffe>() : Kämpfer.Fernkampfwaffen.ToList();
                 waffen.AddRange(_zusätzlicheFernkampfwaffen.Values.SelectMany(w => w));
+                waffen.AddRange(_zusätzlicheGegnerAngriffe.Values.SelectMany(a => a)
+                    .Where(a => a.Base_Angriff != null && (a.Reichweite ?? 0) > 0 && a.AT > 0)
+                    .Select(a => (IFernkampfwaffe)new KämpferFernkampfwaffe(a)));
                 return waffen;
             }
         }
