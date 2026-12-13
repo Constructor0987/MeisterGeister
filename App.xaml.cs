@@ -28,6 +28,9 @@ namespace MeisterGeister {
     /// </summary>
     public partial class App : Application {
         private static StartupWindow _splashScreen;
+        private static System.Threading.Tasks.Task<StartupWindow> _splashTask;
+        private static string _startupStatus;
+        private static readonly object _splashLock = new object();
 
         public static object SqlCompactVersion = "-";
 
@@ -518,6 +521,8 @@ namespace MeisterGeister {
 
         private static void ShowSplashScreen()
         {
+            // Der Startbildschirm baut sich auf eigenem Thread auf. Der Start wartet nicht darauf, sondern läuft
+            // parallel weiter; erst CloseSplashScreen wartet, falls er dann noch nicht steht.
             var ready = new System.Threading.Tasks.TaskCompletionSource<StartupWindow>();
             var thread = new Thread(() =>
             {
@@ -525,6 +530,15 @@ namespace MeisterGeister {
                 {
                     var splash = new StartupWindow();
                     splash.Show();
+                    string status;
+                    lock (_splashLock)
+                    {
+                        _splashScreen = splash;
+                        status = _startupStatus;
+                    }
+                    // Meldung, die kam, bevor der Startbildschirm stand
+                    if (status != null)
+                        splash.SetStatus(status);
                     ready.SetResult(splash);
                 }
                 catch (Exception ex)
@@ -538,22 +552,43 @@ namespace MeisterGeister {
             thread.SetApartmentState(ApartmentState.STA);
             thread.IsBackground = true;
             thread.Start();
-            _splashScreen = ready.Task.GetAwaiter().GetResult();
+            _splashTask = ready.Task;
         }
 
         internal static void ReportStartupProgress(string message)
         {
-            var splash = _splashScreen;
+            StartupWindow splash;
+            lock (_splashLock)
+            {
+                _startupStatus = message;
+                splash = _splashScreen;
+            }
             if (splash != null)
                 splash.Dispatcher.BeginInvoke(new Action(() => splash.SetStatus(message)));
         }
 
         internal static bool CloseSplashScreen()
         {
-            var splash = _splashScreen;
-            _splashScreen = null;
-            if (splash == null)
+            var task = _splashTask;
+            _splashTask = null;
+            if (task == null)
                 return false;
+            StartupWindow splash;
+            try
+            {
+                // wartet nur, falls der Startbildschirm noch nicht steht
+                splash = task.GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                // Startbildschirm konnte nicht angelegt werden: nur protokollieren, nicht werfen,
+                // sonst bricht z. B. OnExit vor Global.CleanUp ab
+                try { Logger.LogMsgToFile("Startbildschirm konnte nicht angezeigt werden: " + ex); }
+                catch { } // Protokollieren kann selbst scheitern (z. B. ohne Schreibrecht), darf aber nicht werfen
+                return false;
+            }
+            lock (_splashLock)
+                _splashScreen = null;
 
             splash.Dispatcher.Invoke(new Action(() =>
             {
