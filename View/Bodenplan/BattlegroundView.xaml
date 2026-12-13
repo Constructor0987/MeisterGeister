@@ -32,6 +32,7 @@
         <ViewGeneral:MerkmalListeAnzahlToVisibleConverter x:Key="MerkmalListeAnzahlToVisibleConverter1" />
         <ViewGeneral:MerkmaleListeToBrushColor x:Key="MerkmaleListeToBrushColor1" />
         <model:PositionToImageConverter x:Key="PositionToImageConverter1" />
+        <local:InverseZoomConverter x:Key="InverseZoomConverter" />
         <BitmapImage x:Key="FragezeichenBild" UriSource="/DSA MeisterGeister;component/Images/Icons/General/fragezeichen.png" />
         <ViewGeneral:LoadCachedImageConverter x:Key="LoadCachedImageConverter" />
         
@@ -419,6 +420,7 @@
                     ModifierKeyZoom="Control"
                     ModifierKeyZoomBox="Alt"
                     PanWithoutModifier="True"
+                    ZoomStarting="ArenaZoomStarting"
                     TranslateX="{Binding MeisterZoomTransX, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     TranslateY="{Binding MeisterZoomTransY, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     WheelZoomsAlone="True"
@@ -435,6 +437,7 @@
                                 </Border>
                                 <Canvas>
                                     <Border Background="#88C0C0C0" CornerRadius="5" Canvas.Left="20" Canvas.Top="20" Padding="5"
+                                            PreviewMouseDown="ArenaZoomControls_PreviewMouseDown"
                                             Visibility="{Binding HideZoom, RelativeSource={RelativeSource TemplatedParent}}"
                                             ToolTip="Mausrad: Zoom; Alt + Ziehen: Zoombereich; Ziehen: Verschieben">
                                         <StackPanel Orientation="Vertical">
@@ -1236,7 +1239,9 @@
                                                             Margin="2,2,1,1"
                                                             Width="{Binding ElementName=miKämpferFernkampf, Path=ActualHeight}"
                                                             HorizontalAlignment="Left"
-                                                            BorderThickness="1">
+                                                            BorderThickness="1"
+                                                            SubmenuOpened="FernkampfwaffenSubmenu_Opened"
+                                                            SubmenuClosed="FernkampfwaffenSubmenu_Closed">
                                                             <MenuItem.Style>
                                                                 <Style TargetType="{x:Type MenuItem}">
                                                                     <Setter Property="ItemsSource" Value="{x:Null}" />
@@ -1259,6 +1264,13 @@
                                                                 <Style TargetType="{x:Type MenuItem}">
                                                                     <Setter Property="Command" Value="{Binding DataContext.OnBtnUmwandelnFernkampf, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
                                                                     <Setter Property="CommandParameter" Value="{Binding}" />
+                                                                    <Setter Property="LayoutTransform">
+                                                                        <Setter.Value>
+                                                                            <ScaleTransform
+                                                                                ScaleX="{Binding DataContext.MeisterZoom, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Converter={StaticResource InverseZoomConverter}}"
+                                                                                ScaleY="{Binding DataContext.MeisterZoom, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Converter={StaticResource InverseZoomConverter}}" />
+                                                                        </Setter.Value>
+                                                                    </Setter>
                                                                 </Style>
                                                             </MenuItem.ItemContainerStyle>
                                                             <MenuItem.ItemTemplate>

@@ -244,8 +244,8 @@
                         <DataGrid ItemsSource="{Binding DataContext.KampfNahkampfwaffen, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, IsAsync=True}" IsReadOnly="True"
                                   Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
                             <DataGrid.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="True">
-                                    <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" StaysOpenOnClick="True">
+                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="False" Opened="WaffenContextMenu_Opened" Closed="WaffenContextMenu_Closed">
+                                    <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" IsSubmenuOpen="{Binding WaffenListeGeöffnet, Mode=TwoWay}" StaysOpenOnClick="True">
                                         <MenuItem.Header>
                                             <DockPanel>
                                                 <TextBlock Text="Waffe hinzufügen" VerticalAlignment="Center" />
@@ -260,9 +260,31 @@
                                             </Style>
                                         </MenuItem.ItemContainerStyle>
                                     </MenuItem>
-                                    <Separator />
+                                    <Separator>
+                                        <Separator.Style>
+                                            <Style TargetType="Separator">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PlacementTarget.SelectedItem.IsIndividuellHinzugefügt, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Separator.Style>
+                                    </Separator>
                                     <MenuItem Header="Ausgewählte Waffe entfernen" Command="{Binding OnWaffeEntfernen}"
-                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
+                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+                                        <MenuItem.Style>
+                                            <Style TargetType="MenuItem">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PlacementTarget.SelectedItem.IsIndividuellHinzugefügt, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </MenuItem.Style>
+                                    </MenuItem>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -387,8 +409,8 @@
                         <DataGrid ItemsSource="{Binding DataContext.KampfFernkampfwaffen, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, IsAsync=True}" IsReadOnly="True"
                                   Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
                             <DataGrid.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="True">
-                                    <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" StaysOpenOnClick="True">
+                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="False" Opened="WaffenContextMenu_Opened" Closed="WaffenContextMenu_Closed">
+                                    <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" IsSubmenuOpen="{Binding WaffenListeGeöffnet, Mode=TwoWay}" StaysOpenOnClick="True">
                                         <MenuItem.Header>
                                             <DockPanel>
                                                 <TextBlock Text="Waffe hinzufügen" VerticalAlignment="Center" />
@@ -403,9 +425,31 @@
                                             </Style>
                                         </MenuItem.ItemContainerStyle>
                                     </MenuItem>
-                                    <Separator />
+                                    <Separator>
+                                        <Separator.Style>
+                                            <Style TargetType="Separator">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PlacementTarget.SelectedItem.IsIndividuellHinzugefügt, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Separator.Style>
+                                    </Separator>
                                     <MenuItem Header="Ausgewählte Waffe entfernen" Command="{Binding OnWaffeEntfernen}"
-                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
+                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+                                        <MenuItem.Style>
+                                            <Style TargetType="MenuItem">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PlacementTarget.SelectedItem.IsIndividuellHinzugefügt, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </MenuItem.Style>
+                                    </MenuItem>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -452,8 +496,8 @@
                     <ListBox ItemsSource="{Binding DataContext.KampfAngriffe, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, IsAsync=True}" Background="Transparent"
                              Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
                         <ListBox.ContextMenu>
-                            <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="True">
-                                <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" StaysOpenOnClick="True">
+                            <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}" StaysOpen="False" Opened="WaffenContextMenu_Opened" Closed="WaffenContextMenu_Closed">
+                                <MenuItem ItemsSource="{Binding GefilterteWaffenListe}" IsSubmenuOpen="{Binding WaffenListeGeöffnet, Mode=TwoWay}" StaysOpenOnClick="True">
                                     <MenuItem.Header>
                                         <DockPanel>
                                             <TextBlock Text="Waffe hinzufügen" VerticalAlignment="Center" />

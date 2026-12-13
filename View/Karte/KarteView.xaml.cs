@@ -153,6 +153,8 @@ namespace MeisterGeister.View.Karte
         private readonly Dictionary<DependencyProperty, BindingBase> suspendedBindings = new Dictionary<DependencyProperty, BindingBase>();
         private static readonly DependencyProperty[] viewportProperties = { ZoomProperty, TranslateXProperty, TranslateYProperty };
 
+        public event EventHandler ZoomStarting;
+
         public static readonly DependencyProperty ViewportModeProperty = DependencyProperty.Register(
             nameof(ViewportMode), typeof(ZoomControlModes), typeof(KarteZoomControl),
             new FrameworkPropertyMetadata(ZoomControlModes.Custom, ViewportModeChanged));
@@ -260,6 +262,9 @@ namespace MeisterGeister.View.Karte
             if (ModifierMode == ZoomViewModifierMode.None &&
                 (WheelZoomsAlone || (Keyboard.Modifiers & ModifierKeyZoom) != 0))
             {
+                if (ZoomStarting != null)
+                    ZoomStarting(this, EventArgs.Empty);
+
                 e.Handled = true;
                 Point point = e.GetPosition(this);
                 var presenter = (ZoomContentPresenter)GetTemplateChild("PART_Presenter");

@@ -352,21 +352,22 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
         public void CreateNewTempPathLine(double x1, double y1)
         {
-            var th = (SelectedObject as BattlegroundCreature).CreatureHeight <= (SelectedObject as BattlegroundCreature).CreatureWidth ?
-                (SelectedObject as BattlegroundCreature).CreatureHeight : (SelectedObject as BattlegroundCreature).CreatureWidth;
-            if ((SelectedObject as BattlegroundCreature).ki != null)
-            {
+            var creature = SelectedObject as BattlegroundCreature;
+            if (creature == null || creature.ki == null)
+                return;
+
+            var th = creature.CreatureHeight <= creature.CreatureWidth ? creature.CreatureHeight : creature.CreatureWidth;
             var pathline = new PathLine(new Point(x1, y1))
             {
                 ObjectColor = new SolidColorBrush(Colors.DarkBlue),
                 StrokeThickness = th,
-                Opacity = (SelectedObject as BattlegroundCreature).ki.IstUnsichtbar ? .02 : .2,
+                Opacity = creature.ki.IstUnsichtbar ? .02 : .2,
                 IsNew = true,
-                IsDistanceMeasurement = true
+                IsDistanceMeasurement = true,
+                IsHiddenFromPlayers = creature.ki.IstUnsichtbar
             };
             SelectedTempObject = pathline;
             BattlegroundObjects.Add(pathline);
-        }
         }
 
         public void CreateNewTempRectangle(double x1, double y1)
@@ -399,18 +400,21 @@ namespace MeisterGeister.ViewModel.Bodenplan
 
         public void CreateNewTempTextLabel(double x1, double y1)
         {
-            if ((SelectedObject as BattlegroundCreature).ki != null)
-            {
+            var creature = SelectedObject as BattlegroundCreature;
+            if (creature == null || creature.ki == null)
+                return;
+
             var label = new TextLabel("0 Schritt", x1, y1)
             {
                 IsNew = true,
                 IsDistanceMeasurement = true,
+                IsHiddenFromPlayers = creature.ki.IstUnsichtbar,
                 LabelWidth = 200,
-                Opacity = (SelectedObject as BattlegroundCreature).ki.IstUnsichtbar ? .02 : 1
+                Opacity = creature.ki.IstUnsichtbar ? .02 : 1
             };
             BattlegroundObjects.Add(label);
         }
-        }
+
         public void CreateNewTempLinealLabel(double x1, double y1)
         {
             var label = new TextLabel("0 Schritt", x1, y1)
@@ -1557,6 +1561,7 @@ namespace MeisterGeister.ViewModel.Bodenplan
                 TokenOversize = source.TokenOversize,
                 Position = source.Position,
                 HinweisText = source.HinweisText,
+                Farbmarkierung = source.Farbmarkierung,
                 ObjectSize = source.ObjectSize,
                 keineWeiterenAuswirkungenBeiWunden = true
             };
@@ -1585,13 +1590,19 @@ namespace MeisterGeister.ViewModel.Bodenplan
             copyCreature.RotateFrameDegrees = source.RotateFrameDegrees;
             copyCreature.SightAreaLength = source.SightAreaLength;
             copyCreature.ShowLebensbalken = source.ShowLebensbalken;
-            copyCreature.Opacity = source.Opacity;
             copyCreature.ZLevel = source.ZLevel;
             copyCreature.MoveObject(dropPosition.X - copyCreature.CreatureXPic, dropPosition.Y - copyCreature.CreatureYPic, false);
             copyCreature.CalculateSightArea();
 
             if (sourceInfo != null && copy.ki != null)
+            {
+                copy.ki.IstPassiv = sourceInfo.IstPassiv;
+                copy.ki.IstUnsichtbar = sourceInfo.IstUnsichtbar;
+                copy.ki.IstAnführer = sourceInfo.IstAnführer;
+                copy.ki.LichtquelleMeter = sourceInfo.LichtquelleMeter;
                 copy.ki.RestoreIndividuellHinzugefuegteWaffen(sourceInfo.IndividuellHinzugefuegteWaffenGUIDs);
+            }
+            copyCreature.Opacity = source.Opacity;
 
             return copy;
         }

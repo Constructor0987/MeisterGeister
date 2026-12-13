@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -26,6 +25,30 @@ namespace MeisterGeister.View.Kampf
             InitializeComponent();
         }
 
+        private void WaffenContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            var contextMenu = sender as ContextMenu;
+            if (contextMenu == null)
+                return;
+
+            var kämpferInfo = contextMenu.DataContext as ViewModel.Kampf.Logic.KämpferInfo;
+            if (kämpferInfo != null)
+            {
+                kämpferInfo.WaffenFilter = String.Empty;
+                kämpferInfo.WaffenListeGeöffnet = false;
+            }
+        }
+
+        private void WaffenContextMenu_Closed(object sender, RoutedEventArgs e)
+        {
+            var contextMenu = sender as ContextMenu;
+            var kämpferInfo = contextMenu == null ? null : contextMenu.DataContext as ViewModel.Kampf.Logic.KämpferInfo;
+            if (kämpferInfo != null)
+            {
+                kämpferInfo.WaffenFilter = String.Empty;
+                kämpferInfo.WaffenListeGeöffnet = false;
+            }
+        }
 
         private void AudioSpeedButtonVolume_MouseWheel(object sender, MouseWheelEventArgs e)
         {

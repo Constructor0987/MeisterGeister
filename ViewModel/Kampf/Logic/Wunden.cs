@@ -121,12 +121,12 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                     return;
 
                 Type modTyp = Mod.WundenModifikator.TypByZone(zone);
-                int changes = w.SetModifikatorCount(modTyp, value);
+                int alterWert = this[zone];
 
                 if (!k.keineWeiterenAuswirkungenBeiWunden)
-                    k.AusdauerAktuell -= AusdauerSchaden(this[zone], value); //WdS 83
+                    k.AusdauerAktuell -= AusdauerSchaden(alterWert, value); //WdS 83
 
-                bool dreiWundenOderMehr = (this[zone] < 3 && value >= 3);
+                bool dreiWundenOderMehr = (alterWert < 3 && value >= 3);
 
                 switch (zone)
                 {
@@ -226,6 +226,9 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                         _held.Wunden = value;
                         break;
                 }
+
+                w.SetModifikatorCount(modTyp, value);
+                w.NotifyKampfwerteChanged();
                 OnChanged(Binding.IndexerName);
             }
         }

@@ -38,6 +38,17 @@ namespace MeisterGeister.Model.Service
         {
             get { return Liste<Held_Ausrüstung>(); }
         }
+
+        public Model.Ausrüstung FindAusrüstungByGUID(Guid ausrüstungGUID)
+        {
+            return Context.Ausrüstung
+                .Include("Waffe")
+                .Include("Waffe.Talent")
+                .Include("Fernkampfwaffe")
+                .Include("Fernkampfwaffe.Talent")
+                .FirstOrDefault(a => a.AusrüstungGUID == ausrüstungGUID);
+        }
+
         public List<Model.Waffe> WaffeListe
         {
             get { return Context.Waffe.Where(s => s.Ausrüstung.Ausrüstung_Setting.Any(a_s => a_s.Setting.Aktiv)).OrderBy((w)=>w.Ausrüstung.Name).ToList(); }

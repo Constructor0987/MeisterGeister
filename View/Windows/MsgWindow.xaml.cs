@@ -68,7 +68,10 @@ namespace MeisterGeister.View.Windows
             // aktuelle Anwendungssituation
             try
             {
-                msg += "\n\nAktuelles Tool: " + ((App.Current.MainWindow as MainView)._tabControlMain.SelectedItem as View.General.TabItemControl).Titel;
+                var mainView = App.Current?.MainWindow as MainView;
+                var selectedTool = mainView?._tabControlMain?.SelectedItem as View.General.TabItemControl;
+                if (selectedTool != null)
+                    msg += "\n\nAktuelles Tool: " + selectedTool.Titel;
             }
             catch (Exception) { }
             try

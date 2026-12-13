@@ -13,7 +13,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
         public FernkampfManöver(KämpferInfo ausführender, IFernkampfwaffe Fernkampfwaffe) : base(ausführender)
         {
             this.FernkampfWaffeSelected = Fernkampfwaffe;
-            
+
+            if (FernkampfWaffeSelected != null)
+                WaffeZiel[FernkampfWaffeSelected] = null;
+
             if (_deckung != null)
                 _deckung.Value = ((FernkampfModifikator<int>)Ausführender.PreFernkampfMods[DECKUNG_MOD]).Value;
             if (_axxeleratusAktiv != null && Ausführender.PreFernkampfMods != null)
@@ -746,7 +749,50 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
             //TODO: Implementieren
         }
 
-        //TODO: Ausführen implementieren
+        public override void AktionAusführen()
+        {
+            base.AktionAusführen();
+
+            foreach (var wz in WaffeZiel)
+            {
+                Probe p = new Probe();
+                p.Probenname = Name;
+                p.Werte = new int[] { wz.Key.AT };
+                p.WerteNamen = "FK";
+                p.Modifikator = Mods.Values.Sum(mod => mod.Result);
+                p.KritischVerhaltenGlücklich = ProbeKritischVerhalten.BESTÄTIGUNG;
+                p.KritischVerhaltenPatzer = ProbeKritischVerhalten.BESTÄTIGUNG;
+
+                if (Ausführender.Kämpfer is Held)
+                    ViewHelper.ShowProbeDialog(p, Ausführender.Kämpfer as Held);
+                else if (Ausführender.Kämpfer is Gegner)
+                    ViewHelper.ShowProbeDialog(p, null);
+
+                bool cancel = OnAusgeführt(p);
+                if (!cancel)
+                    ProbeAuswerten(p, wz.Value, wz.Key, null);
+            }
+
+            if (WaffeZiel.Count == 0 && FernkampfWaffeSelected != null)
+            {
+                Probe p = new Probe();
+                p.Probenname = Name;
+                p.Werte = new int[] { FernkampfWaffeSelected.AT };
+                p.WerteNamen = "FK";
+                p.Modifikator = Mods.Values.Sum(mod => mod.Result);
+                p.KritischVerhaltenGlücklich = ProbeKritischVerhalten.BESTÄTIGUNG;
+                p.KritischVerhaltenPatzer = ProbeKritischVerhalten.BESTÄTIGUNG;
+
+                if (Ausführender.Kämpfer is Held)
+                    ViewHelper.ShowProbeDialog(p, Ausführender.Kämpfer as Held);
+                else if (Ausführender.Kämpfer is Gegner)
+                    ViewHelper.ShowProbeDialog(p, null);
+
+                bool cancel = OnAusgeführt(p);
+                if (!cancel)
+                    ProbeAuswerten(p, null, FernkampfWaffeSelected, null);
+            }
+        }
 
         protected override void Patzer(Probe p, KämpferInfo ziel, IFernkampfwaffe waffe, ManöverEventArgs e_init)
         {

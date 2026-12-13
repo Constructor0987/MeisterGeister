@@ -231,7 +231,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             get
             {
                 if (_gegner_angriff != null)
-                    return _gegner_angriff.AT;
+                    return _gegner_angriff.Attacke;
                 int heldat = 0;
                 if (_talent == null)
                     heldat = _held.AttackeBasis;
@@ -259,7 +259,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             get
             {
                 if (_gegner_angriff != null)
-                    return _gegner_angriff.PA;
+                    return _gegner_angriff.Parade;
                 int heldpa = 0;
                 if (_talent == null)
                     heldpa = _held.ParadeBasis;
@@ -615,7 +615,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             get
             {
                 if (_gegner_angriff != null)
-                    return _gegner_angriff.AT;
+                    return _gegner_angriff.Attacke;
                 int heldat = 0;
                 if (_talent == null)
                     heldat = _held.FernkampfBasis;

@@ -30,6 +30,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         private Base.CommandBase _onWaffeHinzufuegen;
         private Base.CommandBase _onWaffeEntfernen;
         private string _waffenFilter = String.Empty;
+        private bool _waffenListeGeöffnet;
 
         public List<Ausrüstung> WaffenListe
         {
@@ -41,12 +42,27 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             get { return _waffenFilter; }
             set
             {
-                if (_waffenFilter == value)
+                if (_waffenFilter != value)
+                {
+                    _waffenFilter = value;
+                    OnChanged(nameof(WaffenFilter));
+                    OnChanged(nameof(GefilterteWaffenListe));
+                }
+
+                WaffenListeGeöffnet = !String.IsNullOrWhiteSpace(value);
+            }
+        }
+
+        public bool WaffenListeGeöffnet
+        {
+            get { return _waffenListeGeöffnet; }
+            set
+            {
+                if (_waffenListeGeöffnet == value)
                     return;
 
-                _waffenFilter = value;
-                OnChanged(nameof(WaffenFilter));
-                OnChanged(nameof(GefilterteWaffenListe));
+                _waffenListeGeöffnet = value;
+                OnChanged(nameof(WaffenListeGeöffnet));
             }
         }
 
@@ -121,8 +137,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                 if (!Guid.TryParse(guidText, out guid))
                     continue;
 
-                Ausrüstung ausrüstung = Global.ContextInventar.AusruestungListe
-                    .FirstOrDefault(a => a.AusrüstungGUID == guid);
+                Ausrüstung ausrüstung = Global.ContextInventar.FindAusrüstungByGUID(guid);
                 if (ausrüstung != null)
                     WaffeHinzufuegen(ausrüstung);
             }
@@ -185,9 +200,9 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
 
                 var angreife = new List<Gegner_Angriff>();
                 if (ausrüstung.Waffe != null)
-                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromWaffe(ausrüstung.Waffe, gegner.GegnerBase), angreife);
+                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromWaffeMitKampfwerten(ausrüstung.Waffe, gegner.AT, gegner.PA), angreife);
                 if (ausrüstung.Fernkampfwaffe != null)
-                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromFernkampfwaffe(ausrüstung.Fernkampfwaffe, gegner.GegnerBase), angreife);
+                    AddGegnerAngriff(gegner, GegnerBase_Angriff.FromFernkampfwaffeMitKampfwerten(ausrüstung.Fernkampfwaffe, gegner.FK), angreife);
                 if (angreife.Count == 0)
                     return;
                 _zusätzlicheGegnerAngriffe.Add(ausrüstung, angreife);
@@ -219,6 +234,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                 if (paar.Value.Contains(parameter as KämpferNahkampfwaffe))
                 {
                     _zusätzlicheNahkampfwaffen.Remove(paar.Key);
+                    _zusätzlicheFernkampfwaffen.Remove(paar.Key);
                     entfernt = true;
                     break;
                 }
@@ -230,6 +246,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
                     if (paar.Value.Contains(parameter as KämpferFernkampfwaffe))
                     {
                         _zusätzlicheFernkampfwaffen.Remove(paar.Key);
+                        _zusätzlicheNahkampfwaffen.Remove(paar.Key);
                         entfernt = true;
                         break;
                     }
@@ -616,8 +633,8 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
 
                 Bodenplan.Logic.LichtquelleObject lichtObj =
                     Global.CurrentKampf.BodenplanViewModel.BattlegroundObjects
-                        .Where(t => t is Bodenplan.Logic.LichtquelleObject)
-                        .Where(t => (t as Bodenplan.Logic.LichtquelleObject).iKämpfer == Global.CurrentKampf.BodenplanViewModel.SelectedObject as IKämpfer).FirstOrDefault() as Bodenplan.Logic.LichtquelleObject;
+                        .OfType<Bodenplan.Logic.LichtquelleObject>()
+                        .FirstOrDefault(t => t.ki == this);
 
                 if (value != 0)
                 {
@@ -762,8 +779,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             }
             if (e.PropertyName == "Position")
                 PositionSelbst = Kämpfer.Position;
+            if (e.PropertyName == "AT" || e.PropertyName == "PA" || e.PropertyName == "FK")
+                NotifyKampfwaffenChanged();
         }
-        
+
         #region Aktionen
         private int _aktionen = 2;
         [DependentProperty("Initiative")]
