@@ -316,6 +316,17 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
 
         #region Events und resultierende Modifikatoren
 
+        public void NotifyKampfwerteChanged()
+        {
+            OnChanged("AT");
+            OnChanged("PA");
+            OnChanged("FK");
+            OnChanged("Attacke");
+            OnChanged("Parade");
+            OnChanged("ModifikatorenListeAT");
+            OnChanged("ModifikatorenListePA");
+        }
+
         //Events auf setter, die im DB-Model stehen.
         private void OnPropertyChanged(object sender, PropertyChangedEventArgs args)
         {

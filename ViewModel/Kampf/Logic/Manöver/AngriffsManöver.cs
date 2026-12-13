@@ -202,7 +202,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
                 {
                     Probe p = new Probe();
                     p.Probenname = gAngriff.Name;
-                    p.Werte = new int[] { gAngriff.AT };
+                    p.Werte = new int[] { gAngriff.Attacke };
                     p.WerteNamen = "AT";
                     p.Modifikator = Mods.Values.Sum(mod => mod.Result);
                     p.KritischVerhaltenGlücklich = ProbeKritischVerhalten.BESTÄTIGUNG;

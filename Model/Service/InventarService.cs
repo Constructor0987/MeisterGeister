@@ -9,6 +9,7 @@ namespace MeisterGeister.Model.Service
 {
     public class InventarService : ServiceBase
     {
+        private List<Model.Ausrüstung> _waffenAusrüstungListe;
 
         #region //EIGENSCHAFTEN
 
@@ -16,10 +17,38 @@ namespace MeisterGeister.Model.Service
         {
             get { return Context.Ausrüstung.Where(s => s.Ausrüstung_Setting.Any(a_s => a_s.Setting.Aktiv)).ToList(); }
         }
+        public List<Model.Ausrüstung> WaffenAusrüstungListe
+        {
+            get
+            {
+                if (_waffenAusrüstungListe == null)
+                {
+                    _waffenAusrüstungListe = Context.Ausrüstung
+                        .Include("Waffe")
+                        .Include("Fernkampfwaffe")
+                        .Where(a => a.Ausrüstung_Setting.Any(a_s => a_s.Setting.Aktiv) &&
+                            (a.Waffe != null || a.Fernkampfwaffe != null))
+                        .OrderBy(a => a.Name)
+                        .ToList();
+                }
+                return _waffenAusrüstungListe;
+            }
+        }
         public List<Model.Held_Ausrüstung> HeldZuAusruestungListe
         {
             get { return Liste<Held_Ausrüstung>(); }
         }
+
+        public Model.Ausrüstung FindAusrüstungByGUID(Guid ausrüstungGUID)
+        {
+            return Context.Ausrüstung
+                .Include("Waffe")
+                .Include("Waffe.Talent")
+                .Include("Fernkampfwaffe")
+                .Include("Fernkampfwaffe.Talent")
+                .FirstOrDefault(a => a.AusrüstungGUID == ausrüstungGUID);
+        }
+
         public List<Model.Waffe> WaffeListe
         {
             get { return Context.Waffe.Where(s => s.Ausrüstung.Ausrüstung_Setting.Any(a_s => a_s.Setting.Aktiv)).OrderBy((w)=>w.Ausrüstung.Name).ToList(); }
@@ -89,6 +118,19 @@ namespace MeisterGeister.Model.Service
 
         public InventarService()
         {
+        }
+
+        public override int Save()
+        {
+            int result = base.Save();
+            _waffenAusrüstungListe = null;
+            return result;
+        }
+
+        public override void DiscardChanges()
+        {
+            base.DiscardChanges();
+            _waffenAusrüstungListe = null;
         }
 
         #endregion

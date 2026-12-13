@@ -300,30 +300,19 @@ namespace MeisterGeister.View.Bodenplan
             infoView.scrViewer.MouseLeave += (object sender, MouseEventArgs e) => { MouseIsOverScrViewer = false; };
             BattlegroundVM.KampfWindow.SizeChanged += (object sender, SizeChangedEventArgs e) =>
             {
-                if ((System.Windows.Forms.Screen.AllScreens.Length > 1 &&
-                     BattlegroundVM.KampfWindow.Left > System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width +
-                        System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width * .5) ||
-                    (System.Windows.Forms.Screen.AllScreens.Length == 1 &&
-                     BattlegroundVM.KampfWindow.Left > System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width * .5))
-                {
-                    BattlegroundVM.KampfWindow.Left = (System.Windows.Forms.Screen.AllScreens.Length > 1) ?
-                        System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width +
-                        System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width - BattlegroundVM.KampfWindow.Width +
-                        (e.PreviousSize.Width - e.NewSize.Width) :
-
-                        System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width - BattlegroundVM.KampfWindow.Width;
-                    if (System.Windows.Forms.Screen.AllScreens.Length > 1 &&
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenActive)
-                    {
-                        Global.CurrentKampf.BodenplanViewModel.SpielerScreenWindow.Width =
-                            System.Windows.Forms.Screen.AllScreens[1].WorkingArea.Width - BattlegroundVM.KampfWindow.Width;
-                    }
-                }
                 BattlegroundVM.SetIniWindowWidth();
 
                 if (BattlegroundVM.IniWidthStart != Math.Round(BattlegroundVM.KampfWindow.Width / BattlegroundVM.ScaleKampfGrid))
                 {
                     BattlegroundVM.IniWidthStart = Math.Round(BattlegroundVM.KampfWindow.Width / BattlegroundVM.ScaleKampfGrid);
+                }
+
+                BattlegroundVM.SetIniWindowPosition();
+                var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
+                if (System.Windows.Forms.Screen.AllScreens.Length > 1 &&
+                    BattlegroundVM.SpielerScreenActive && BattlegroundVM.SpielerScreenWindow != null)
+                {
+                    BattlegroundVM.SpielerScreenWindow.Width = playerScreen.WorkingArea.Width - BattlegroundVM.KampfWindow.Width;
                 }
             };
             if (BattlegroundVM.SpielerScreenWindow != null)

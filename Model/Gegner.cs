@@ -584,17 +584,38 @@ namespace MeisterGeister.Model
 
         public IList<KampfLogic.INahkampfwaffe> Angriffswaffen
         {
-            get { return GegnerBase.GegnerBase_Angriff.Where(ga => ga.Distanzklasse != Distanzklasse.None && ga.AT > 0).Select(ga => (KampfLogic.INahkampfwaffe)ga).OrderByDescending(ga => ga.AT).ToList(); }
+            get
+            {
+                return GegnerBase.GegnerBase_Angriff
+                    .Where(ga => ga.Distanzklasse != Distanzklasse.None && ga.AT > 0)
+                    .Select(ga => (KampfLogic.INahkampfwaffe)new KampfLogic.KämpferNahkampfwaffe(new Gegner_Angriff(ga, this)))
+                    .OrderByDescending(waffe => waffe.AT)
+                    .ToList();
+            }
         }
 
         public IList<KampfLogic.INahkampfwaffe> Paradewaffen
         {
-            get { return GegnerBase.GegnerBase_Angriff.Where(ga => ga.Distanzklasse != Distanzklasse.None && ga.PA > 0).Select(ga => (KampfLogic.INahkampfwaffe)ga).OrderByDescending(ga => ga.PA).ToList(); }
+            get
+            {
+                return GegnerBase.GegnerBase_Angriff
+                    .Where(ga => ga.Distanzklasse != Distanzklasse.None && ga.PA > 0)
+                    .Select(ga => (KampfLogic.INahkampfwaffe)new KampfLogic.KämpferNahkampfwaffe(new Gegner_Angriff(ga, this)))
+                    .OrderByDescending(waffe => waffe.PA)
+                    .ToList();
+            }
         }
 
         public IList<KampfLogic.IFernkampfwaffe> Fernkampfwaffen
         {
-            get { return GegnerBase.GegnerBase_Angriff.Where(ga => (ga.Reichweite ?? 0) > 0 && ga.AT > 0).Select(ga => (KampfLogic.IFernkampfwaffe)ga).OrderByDescending(ga => ga.AT).ToList(); }
+            get
+            {
+                return GegnerBase.GegnerBase_Angriff
+                    .Where(ga => (ga.Reichweite ?? 0) > 0 && ga.AT > 0)
+                    .Select(ga => (KampfLogic.IFernkampfwaffe)new KampfLogic.KämpferFernkampfwaffe(new Gegner_Angriff(ga, this)))
+                    .OrderByDescending(waffe => waffe.AT)
+                    .ToList();
+            }
         }
 
         [DependsOnModifikator(typeof(Mod.IModifikator))]
@@ -743,12 +764,15 @@ namespace MeisterGeister.Model
 
         #endregion
 
-        public Gegner_Angriff(GegnerBase_Angriff angriff, Gegner gegner)
+        public Gegner_Angriff(GegnerBase_Angriff angriff, Gegner gegner, bool individuellHinzugefügt = false)
         {
             PropertyChanged += DependentProperty.PropagateINotifyProperyChanged;
             Base_Angriff = angriff;
             Gegner = gegner;
+            IsIndividuellHinzugefügt = individuellHinzugefügt;
         }
+
+        public bool IsIndividuellHinzugefügt { get; private set; }
 
         public Gegner_Angriff(string name, int at, int pa, Gegner gegner)
         {
@@ -822,8 +846,16 @@ namespace MeisterGeister.Model
                 int v = AT;
                 if (Gegner.Modifikatoren != null)
                 {
-                    Gegner.Modifikatoren.Where(m => m is Mod.IModATBasis).Select(m => (Mod.IModATBasis)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyATBasisMod(v));
-                    Gegner.Modifikatoren.Where(m => m is Mod.IModAT).Select(m => (Mod.IModAT)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyATMod(v));
+                    if (IsFernkampf)
+                    {
+                        Gegner.Modifikatoren.Where(m => m is Mod.IModFKBasis).Select(m => (Mod.IModFKBasis)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyFKBasisMod(v));
+                        Gegner.Modifikatoren.Where(m => m is Mod.IModFK).Select(m => (Mod.IModFK)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyFKMod(v));
+                    }
+                    else
+                    {
+                        Gegner.Modifikatoren.Where(m => m is Mod.IModATBasis).Select(m => (Mod.IModATBasis)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyATBasisMod(v));
+                        Gegner.Modifikatoren.Where(m => m is Mod.IModAT).Select(m => (Mod.IModAT)m).OrderBy(m => m.Erstellt).ToList().ForEach(m => v = m.ApplyATMod(v));
+                    }
                 }
                 return v;
             }
@@ -835,9 +867,16 @@ namespace MeisterGeister.Model
         {
             get
             {
-                List<dynamic> list = Gegner.ModifikatorenListe(typeof(Mod.IModATBasis), AT);
-                list.AddRange(Gegner.ModifikatorenListe(typeof(Mod.IModAT), list.Count() == 0 ? AT : list.LastOrDefault().Wert));
-                return list;
+                if (IsFernkampf)
+                {
+                    List<dynamic> list = Gegner.ModifikatorenListe(typeof(Mod.IModFKBasis), AT);
+                    list.AddRange(Gegner.ModifikatorenListe(typeof(Mod.IModFK), list.Count() == 0 ? AT : list.LastOrDefault().Wert));
+                    return list;
+                }
+
+                List<dynamic> attackList = Gegner.ModifikatorenListe(typeof(Mod.IModATBasis), AT);
+                attackList.AddRange(Gegner.ModifikatorenListe(typeof(Mod.IModAT), attackList.Count() == 0 ? AT : attackList.LastOrDefault().Wert));
+                return attackList;
             }
         }
 

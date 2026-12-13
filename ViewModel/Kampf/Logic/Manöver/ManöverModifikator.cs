@@ -145,8 +145,8 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
         {
             get
             {
-                if ((manöver as FernkampfManöver).FernkampfWaffeSelected == null && manöver.Ausführender.Kämpfer.Fernkampfwaffen.Count > 0)
-                    (manöver as FernkampfManöver).FernkampfWaffeSelected = manöver.Ausführender.Kämpfer.Fernkampfwaffen.FirstOrDefault();
+                if ((manöver as FernkampfManöver).FernkampfWaffeSelected == null && manöver.Ausführender.KampfFernkampfwaffen.Count > 0)
+                    (manöver as FernkampfManöver).FernkampfWaffeSelected = manöver.Ausführender.KampfFernkampfwaffen.FirstOrDefault();
                 return GetMod((manöver as FernkampfManöver).FernkampfWaffeSelected, Value);
             }
         }

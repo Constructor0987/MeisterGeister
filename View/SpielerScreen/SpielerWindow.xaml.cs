@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using MeisterGeister.View.General;
 using MeisterGeister.ViewModel.Bodenplan;
 using MeisterGeister.ViewModel.Bodenplan.Logic;
 using MeisterGeister.ViewModel.Kampf;
@@ -393,11 +394,12 @@ namespace MeisterGeister.View.SpielerScreen
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            if (System.Windows.Forms.Screen.AllScreens.Length > 1)// Global.CurrentKampf.Left < System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width)
+            if (System.Windows.Forms.Screen.AllScreens.Length > 1)
             {
+                var playerScreen = ViewHelper.GetScreenOtherThanMainWindow();
                 WindowStyle = System.Windows.WindowStyle.SingleBorderWindow;
-                Left = System.Windows.Forms.Screen.AllScreens[0].WorkingArea.Width;
-
+                Left = playerScreen.Bounds.Left;
+                Top = playerScreen.Bounds.Top;
                 WindowState = System.Windows.WindowState.Maximized;
                 WindowStyle = System.Windows.WindowStyle.None;
             }

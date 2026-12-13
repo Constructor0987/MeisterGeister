@@ -181,26 +181,17 @@ namespace MeisterGeister.ViewModel.Bodenplan.Logic
 
         public String ImageToBase64()
         {
-            Image image = Image.FromFile(PictureUrl);
-            ImageFormat imgformat;
-            if (PictureUrl.EndsWith(".png"))
-                imgformat = ImageFormat.Png;
-            else if (PictureUrl.EndsWith(".jpg") || PictureUrl.EndsWith(".jpeg"))
-                imgformat = ImageFormat.Jpeg;
-            else if (PictureUrl.EndsWith(".bmp"))
-                imgformat = ImageFormat.Bmp;
-            else
+            if (string.IsNullOrEmpty(PictureUrl))
+                return "";
+
+            string url = PictureUrl.ToLowerInvariant();
+            if (!(url.EndsWith(".png") || url.EndsWith(".jpg") || url.EndsWith(".jpeg") || url.EndsWith(".bmp")))
                 return ""; //return empty string if not a known pictureformat is found...
 
-            using (MemoryStream ms = new MemoryStream())
-            {
-                // Convert Image to byte[]
-                image.Save(ms, imgformat);
-                byte[] imageBytes = ms.ToArray();
-
-                // Convert byte[] to Base64 String
-                return Convert.ToBase64String(imageBytes);
-            }
+            // Datei direkt einlesen statt über System.Drawing.Image.FromFile:
+            // Das Image wurde nie disposed (GDI+-Handle- und Speicherleck sowie Dateisperre
+            // bei jedem automatischen Speichern pro Kampfrunde).
+            return Convert.ToBase64String(File.ReadAllBytes(PictureUrl));
         }
 
         public Image Base64ToImage(String base64String)

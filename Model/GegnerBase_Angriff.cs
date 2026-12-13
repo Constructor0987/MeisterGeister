@@ -90,12 +90,22 @@ namespace MeisterGeister.Model
 
         public static GegnerBase_Angriff FromWaffe(Waffe waffe, GegnerBase gegner = null)
         {
+            return CreateFromWaffe(waffe, gegner != null ? gegner.AT : 10, gegner != null ? gegner.PA : 10);
+        }
+
+        public static GegnerBase_Angriff FromWaffeMitKampfwerten(Waffe waffe, int attacke, int parade)
+        {
+            return CreateFromWaffe(waffe, attacke, parade);
+        }
+
+        private static GegnerBase_Angriff CreateFromWaffe(Waffe waffe, int attacke, int parade)
+        {
             if (waffe == null)
                 return null;
             GegnerBase_Angriff ga = new GegnerBase_Angriff();
             ga.Name = waffe.Name;
-            ga.AT = gegner != null ? gegner.AT + waffe.WMAT.GetValueOrDefault() : 10;
-            ga.PA = gegner != null ? gegner.PA + waffe.WMPA.GetValueOrDefault() : 10;
+            ga.AT = attacke + waffe.WMAT.GetValueOrDefault();
+            ga.PA = parade + waffe.WMPA.GetValueOrDefault();
             ga.Bemerkung = waffe.Bemerkung;
             ga.Distanzklasse = waffe.Distanzklasse;
             ga.TPBonus = waffe.TPBonus;
@@ -106,12 +116,22 @@ namespace MeisterGeister.Model
 
         public static GegnerBase_Angriff FromFernkampfwaffe(Fernkampfwaffe waffe, GegnerBase gegner = null)
         {
+            return CreateFromFernkampfwaffe(waffe, gegner != null ? gegner.FK : 10);
+        }
+
+        public static GegnerBase_Angriff FromFernkampfwaffeMitKampfwerten(Fernkampfwaffe waffe, int fernkampf)
+        {
+            return CreateFromFernkampfwaffe(waffe, fernkampf);
+        }
+
+        private static GegnerBase_Angriff CreateFromFernkampfwaffe(Fernkampfwaffe waffe, int fernkampf)
+        {
             if (waffe == null)
                 return null;
             GegnerBase_Angriff ga = new GegnerBase_Angriff();
             ga.Name = waffe.Name + (waffe.Ausrüstung.Waffe != null ? " (Fernkampf)" : string.Empty);
             // Globalen FK-Wert des Gegners als Default-Wert verwenden
-            ga.AT = gegner != null ? gegner.FK : 10;
+            ga.AT = fernkampf;
             ga.Bemerkung = waffe.Bemerkung;
             ga.Reichweite = waffe.RWSehrWeit;
             ga.TPWürfel = waffe.TPWürfel ?? 0;
