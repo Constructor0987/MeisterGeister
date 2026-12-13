@@ -161,7 +161,8 @@ namespace MeisterGeister.Model.Extensions
             if (attachedEntity == null)
             {
                 //avoid adding the same object multiple times.
-                if(context.GetChangedObjects().Where(ose => ose.Entity != null && context.GetEntityKeyFromPrimaryKey(ose.Entity) == entityKey).Count() == 0)
+                // Schlüssel verschiedener Tabellen sind nie gleich: nur Einträge derselben Tabelle prüfen (spart die Schlüsselberechnung)
+                if(!context.GetChangedObjects().Any(ose => ose.Entity != null && (entityKey == null || ose.EntitySet.Name == entityKey.EntitySetName) && context.GetEntityKeyFromPrimaryKey(ose.Entity) == entityKey))
                 {
                     attachedEntity = context.GetShallowClone(entity);
                     context.AddObject(context.GetEntitySetName(entity.GetType()), attachedEntity);
