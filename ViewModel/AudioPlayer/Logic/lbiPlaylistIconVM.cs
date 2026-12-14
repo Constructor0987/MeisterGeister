@@ -34,7 +34,6 @@ namespace MeisterGeister.ViewModel.AudioPlayer.Logic
         public AudioPlayerViewModel PlayerVM;
         private string _suchtext = string.Empty;
 
-        bool _checked = true;
         Audio_Playlist _aPlaylist = new Audio_Playlist();
         public MeisterGeister.ViewModel.AudioPlayer.AudioPlayerViewModel.GruppenObjekt grpobj = null;
 

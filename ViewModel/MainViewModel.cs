@@ -1018,7 +1018,7 @@ namespace MeisterGeister.ViewModel
                     lstHUEGroups = resultGroups as List<Group>;
                     lstHUEScenes = resultScene as List<Scene>;
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     Logic.Einstellung.Einstellungen.SetEinstellung<string>("HUE_GatewayID", null);
                 }

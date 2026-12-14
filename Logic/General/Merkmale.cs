@@ -104,7 +104,6 @@ namespace MeisterGeister.Logic.General
             get { return kürzel; }
             set { kürzel = value; }
         }
-        string literatur;
 
         public Merkmal(string name, IList<string> kürzel)
         {

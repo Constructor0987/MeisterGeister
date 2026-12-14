@@ -738,8 +738,6 @@ namespace MeisterGeister.ViewModel.Inventar
                             //    SelectedHeld.Ueberlastung = 0;
                             //}
                             break;
-                        default:
-                            break;
                     }
                     break;
             }

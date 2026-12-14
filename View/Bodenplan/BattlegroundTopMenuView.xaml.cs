@@ -80,12 +80,8 @@ namespace MeisterGeister.View.Bodenplan
             }
         }
 
-        private double _x1, _y1, _x2, _y2;
-        private double _xMovingOld, _yMovingOld;
-        private bool _zoomChanged = false;
         private double _visualisationWidth = 100;
         private double _visualisationHeight = 100;
-        private bool MouseIsOverScrViewer = false;
 
         private void ButtonEbeneHigher_Click(object sender, RoutedEventArgs e)
         {
@@ -296,8 +292,6 @@ namespace MeisterGeister.View.Bodenplan
                 }
                 BattlegroundVM.KampfWindow = null;
             };
-            infoView.scrViewer.MouseEnter += (object sender, MouseEventArgs e) => { MouseIsOverScrViewer = true; };
-            infoView.scrViewer.MouseLeave += (object sender, MouseEventArgs e) => { MouseIsOverScrViewer = false; };
             BattlegroundVM.KampfWindow.SizeChanged += (object sender, SizeChangedEventArgs e) =>
             {
                 if ((System.Windows.Forms.Screen.AllScreens.Length > 1 &&

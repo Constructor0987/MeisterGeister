@@ -132,13 +132,6 @@ namespace MeisterGeister.ViewModel.Karte
             }
         }
 
-
-
-
-        private Landschaft überall, fastÜberall;
-
-        private List<LandschaftsGruppeViewModel> sichtbareGruppen;
-
         private void LadePflanzen()
         {
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
@@ -265,7 +258,6 @@ namespace MeisterGeister.ViewModel.Karte
             get { return sichtbarePflanzen.SelectMany(p => p.VerbreitungSehrSelten).Count() > 0; }
         }
 
-        private Base.CommandBase suchen;
         public Base.CommandBase Suchen
         {
             get;

@@ -105,7 +105,7 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
         protected const string TECHNIK_ZENTRAL_MOD = "TechnikZentral";
         protected const string FALSCHEREPRÄSENTATION_MOD = "Technik";
 
-        private ZauberModifikator<int> zauberdauer, wirkungsdauer, reichweite, erzwingen, technik, technikZentral, falscheRepräsenation;
+        private ZauberModifikator<int> zauberdauer, wirkungsdauer, reichweite, erzwingen, technik, technikZentral;
         private ZauberModifikator<bool> festeDauer, zielobjekt;
 
         protected override void InitMods(IWaffe waffe)

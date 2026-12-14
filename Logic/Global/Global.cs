@@ -365,8 +365,6 @@ namespace MeisterGeister
 
         private const string INTERN_PWD = "%m3ist3rg3ist3r%Intern";
 
-        private static readonly Model.Held _selectedHeld;
-
         // TODO: Einstellung wird gecached, um Absturz zu verhindern. Da sich dadurch die Einstellung nach Änderung ggf. nicht mehr aktuell sein könnte, sollte das Caching noch überarbeitet werden.
         private static Nullable<bool> _INTERN = null;
 

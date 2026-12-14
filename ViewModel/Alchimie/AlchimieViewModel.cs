@@ -30,14 +30,12 @@ namespace MeisterGeister.ViewModel.Alchimie
         private bool _isEnabledLaborQualitätListe = true;
         //Listen
         private List<Held> _heldListe;
-        private List<string> _gruppeListe;
         private List<Alchimierezept> _rezeptListe;
         private List<string> _laborArtListe = new List<string>(new string[] { "Archaisches Labor", "Hexenküche", "Alchimistenlabor" });
         private List<string> _laborQualitätListe = new List<string>(new string[] { "normal", "hochwertig", "aussergew. hochwertig", "beschädigt" });
 
         //Selections
         private Held _selectedHeld;
-        private string _selectedGruppe;
         private Alchimierezept _selectedRezept;
         private string _selectedLaborArtListe = "Archaisches Labor";
         private string _selectedLaborQualitätListe = "normal";

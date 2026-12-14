@@ -27,11 +27,9 @@ namespace MeisterGeister.ViewModel.LampenHUE
         bool IsLoaded = false;
         //Listen
         private List<Held> _heldListe;
-        private List<string> _gruppeListe;
 
         //Selections
         private Held _selectedHeld;
-        private string _selectedGruppe;
 
         #endregion
 

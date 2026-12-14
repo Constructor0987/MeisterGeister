@@ -2408,7 +2408,7 @@ namespace MeisterGeister.ViewModel.Foundry
                 }
                 return id;
             }
-            catch (Exception ex)
+            catch (Exception)
             { return null; }
         }
 
@@ -3753,7 +3753,6 @@ namespace MeisterGeister.ViewModel.Foundry
         {
             List<dbArgument> lstArg = new List<dbArgument>();
             char A = (char)34;
-            char b = (char)92;
 
             //gArg.lstArguments = new List<dbArgument>();
             lstArg.Add(new dbArgument { Prefix = "{" + A + "_id" + A + ":\"", ArgString = id, Suffix = A + "," });
@@ -4061,7 +4060,7 @@ namespace MeisterGeister.ViewModel.Foundry
                 MyTimer.stop_timer("Gegner-DB-Argument");
                 Global.SetIsBusy(false);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
                 Global.SetIsBusy(false);
@@ -4137,13 +4136,11 @@ namespace MeisterGeister.ViewModel.Foundry
 
         public void GetWaffenData_DSA41()
         {
-            char A = (char)34;
             List<dbArgument> lstWaffen = new List<dbArgument>();
             lstWaffenArgument.Clear();
             MyTimer.start_timer();
 
             string MGPfad = Path.GetDirectoryName(System.Reflection.Assembly.GetEntryAssembly().Location) + @"\";
-            string wname = "";
             List<dbArgument> lstArg = new List<dbArgument>();
 
             string GMid = GetUserID(string.Format(@"{0}worlds\{1}\data\users.db", FoundryPfad, SelectedWorld), "Gamemaster");
@@ -4292,7 +4289,6 @@ namespace MeisterGeister.ViewModel.Foundry
                     string GetFilenamePortrait = (string.IsNullOrEmpty(h.Bild) ? null : (HeldPortraitPfad.Replace(@"\", "/") + System.IO.Path.GetFileName(h.Bild)));
                     string GetFilenameToken = string.IsNullOrEmpty(h.Token) ? GetFilenamePortrait : (HeldTokenPfad.Replace(@"\", "/") + System.IO.Path.GetFileName(h.Token));
 
-                    char A = (char)34;
                     string id = h.HeldGUID.ToString().Substring(19, 17).Replace("-", "");
 
                     HeldenArgument hArg = new HeldenArgument();
@@ -4312,7 +4308,7 @@ namespace MeisterGeister.ViewModel.Foundry
                 MyTimer.stop_timer("Helden-DB-Argument");
                 Global.SetIsBusy(false);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Global.SetIsBusy(false);
             }
@@ -4456,7 +4452,7 @@ namespace MeisterGeister.ViewModel.Foundry
                     FtpWebResponse response = (FtpWebResponse)request.GetResponse();
                     return true;
                 }
-                catch (WebException ex)
+                catch (WebException)
                 {
                     return false;
                 }
@@ -4890,7 +4886,7 @@ namespace MeisterGeister.ViewModel.Foundry
                     ftpStream.Close();
                     response.Close();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     //directory already exist I know that is weak but there is no way to check if a folder exist on ftp...
                 }
@@ -4920,7 +4916,7 @@ namespace MeisterGeister.ViewModel.Foundry
                 response.Close();
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return false;
             }
