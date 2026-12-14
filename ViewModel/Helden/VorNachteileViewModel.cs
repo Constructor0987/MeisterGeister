@@ -247,8 +247,6 @@ namespace MeisterGeister.ViewModel.Helden
 
     public class VorNachteilAuswahlItem
     {
-        private double v;
-
         public VorNachteilAuswahlItem(string name, double? kosten, string literatur)
         {
             Name = name;

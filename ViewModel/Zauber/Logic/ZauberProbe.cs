@@ -87,7 +87,6 @@ namespace MeisterGeister.ViewModel.Zauber.Logic
         /// </summary>
         public bool WirkungsdauerAbhängigVomZfW = false;
         public bool Aufrechterhalten = false;
-        object Zieltyp; //Objekt, mehrere Objekte, Zone, Wesen, Person, mehrere Wesen, mehrere Personen
 
         public int MaximaleModifikationen
         {

@@ -1166,7 +1166,6 @@ namespace MeisterGeister.ViewModel.AudioPlayer
 
         public string[] validExt = new String[6] { "mp3", "wav", "wma", "ogg", "m3u8", "wpl" };
 
-        private double Zeitüberlauf = 1000;   // in ms
         public UInt16 tiErstellt = 0;
         public UInt16 rowErstellt = 0;
 
@@ -5771,7 +5770,7 @@ namespace MeisterGeister.ViewModel.AudioPlayer
                     return;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
              //   ViewHelper.ShowError("Fehler beim Fading Out" + Environment.NewLine + "Beim Fading-Out ist ein Fehler aufgetreten", ex);
             }
@@ -8798,7 +8797,6 @@ namespace MeisterGeister.ViewModel.AudioPlayer
 
                     return true;
                 }
-                return false;
             }
             return true;
         }

@@ -3415,7 +3415,7 @@ namespace MeisterGeister.Model
                         .Where(ha => ha.Angelegt && ha.Ausrüstung.Waffe != null)
                         .Select(ha => new KämpferNahkampfwaffe(ha)));                   
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     //Raufen, Ringen
                     var raufen = new KämpferNahkampfwaffe(this, Waffe.Raufen, GetHeldTalent(Talente.Raufen, false, out var taw));
@@ -4159,7 +4159,7 @@ namespace MeisterGeister.Model
                     ha.Held_Rüstung = hr;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             { }
             finally
             {

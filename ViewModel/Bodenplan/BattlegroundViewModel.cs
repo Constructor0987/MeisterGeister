@@ -1461,7 +1461,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
         }
 
         private bool _doChangeModPositionSelbst = false;
-        private KampfViewModel _kampfVM;
 
         private void OnKämpferListeChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
@@ -3031,7 +3030,6 @@ namespace MeisterGeister.ViewModel.Bodenplan
         private Base.CommandBase _onBtnUmwandelnSonstiges = null;
 
         private Base.CommandBase _onSetBackgroundClick = null;
-        private Base.CommandBase _onVideoTestClick = null;
 
         private double _tokenOverszízeMod = 1;
         public double TokenOversizeMod

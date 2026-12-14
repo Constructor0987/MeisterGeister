@@ -46,7 +46,6 @@ namespace MeisterGeister.View.Settings
       set { colorPicker.InitialColor = value; }
     }
 
-    private Light _testLight = null;
     public Light TestLight
     {
         get { return colorPicker.TestLight; }

@@ -12,7 +12,6 @@ using MeisterGeister.Logic.General;
 namespace MeisterGeister.ViewModel.Helden {
     public class TalentViewModel : Base.ViewModelBase {
         #region //FELDER
-        private bool listenToChangeEvents = true;
         public Base.CommandBase onAddTalent;
         public Base.CommandBase onRemoveTalent;
         private Base.CommandBase onOpenWiki;

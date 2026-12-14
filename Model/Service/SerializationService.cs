@@ -806,11 +806,11 @@ namespace MeisterGeister.Model.Service
             {
                 Save();
             }
-            catch(System.Data.Entity.Validation.DbEntityValidationException dbe)
+            catch(System.Data.Entity.Validation.DbEntityValidationException)
             {
                 throw;
             }
-            catch(System.Data.Entity.Core.UpdateException ue)
+            catch(System.Data.Entity.Core.UpdateException)
             {
                 //Context.GetEntityKeyFromPrimaryKey(ue.StateEntries[0].Entity);
                 throw;

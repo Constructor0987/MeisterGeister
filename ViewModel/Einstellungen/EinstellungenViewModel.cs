@@ -566,7 +566,6 @@ namespace MeisterGeister.ViewModel.Settings
 
         private Base.CommandBase _onBtnSelectHUEColor = null;
 
-        private Base.CommandBase _onBtnSelectHUESzeneColor = null;
         private Base.CommandBase _onBtnDoTheme = null;
 
         private Base.CommandBase _onbtnNeuesHUETheme = null;

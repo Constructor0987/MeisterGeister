@@ -35,7 +35,6 @@ namespace MeisterGeister.ViewModel.Kampf.Logic.Manöver
                 GetMod = (w, v) => Convert.ToInt32(Value);
         }
 
-        private int _calcModifikator;
         public int CalcModifikator()
         {
             int to_return = 0;
