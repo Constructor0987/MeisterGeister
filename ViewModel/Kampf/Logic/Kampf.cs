@@ -381,13 +381,17 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             //}
             //Alte Ansagen löschen
             //InitiativListe.LöscheBeendeteManöver();
+            string saveError = null;
             if (doSave && Kampfrunde > 0)
             {
                 string bodenplanPath = Path.GetDirectoryName(System.Reflection.Assembly.GetEntryAssembly().Location) +
                     @"\Daten\Bodenplan\Battleground_Letzte_KR.xml";
                 string fehler = Global.CurrentKampf.BodenplanViewModel.SaveBattlegroundToXML(bodenplanPath, false);
                 if (fehler != null)
-                    Log("Der Bodenplan konnte nicht automatisch gespeichert werden: " + fehler);
+                {
+                    saveError = "Der Bodenplan konnte nicht automatisch gespeichert werden: " + fehler;
+                    Log(saveError);
+                }
             }
 
             Kampfrunde++;
@@ -460,6 +464,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             //eventuell in die Property?
 
             Log(string.Format("Kampfrunde {0} gestartet", Kampfrunde));
+
+            // Erst am Ende melden: Die Meldung ist modal, der Rundenwechsel soll vorher abgeschlossen sein.
+            if (saveError != null)
+                View.General.ViewHelper.Popup(saveError);
         }
 
         public void KampfNeuStarten(bool INIneuberechnen = true)
