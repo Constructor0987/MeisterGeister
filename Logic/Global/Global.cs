@@ -424,6 +424,9 @@ namespace MeisterGeister
 
             RefreshRegeledition();
 
+            // Vor dem Setzen des Helden anlegen: das öffnet die gespeicherten Tabs, und die Karte kann sofort einen Download starten.
+            Downloader = new Net.Web.Downloader();
+
             if (Logic.Einstellung.Einstellungen.SelectedHeld != null)
             {
                 if (Guid.TryParse(Logic.Einstellung.Einstellungen.SelectedHeld, out Guid heldguid))
@@ -439,8 +442,6 @@ namespace MeisterGeister
 
             //webserver
             WebServer = new Server();
-
-            Downloader = new Net.Web.Downloader();
 
             //Hilfsweise Events - TODO löschen sobald alle Referenzen aufs MainViewModel umgestellt sind:
             MainViewModel.Instance.PropertyChanging += MVM_PropertyChanging;
