@@ -137,7 +137,7 @@ namespace MeisterGeister.ViewModel.AudioPlayer.Logic
         }
 
         private string _name = string.Empty;
-        public string Name
+        public new string Name
         {
             get { return _name; }
             set { Set(ref _name, value); }

@@ -19,7 +19,7 @@ namespace MeisterGeister.Model
         {
             get
             {
-                if (_location == null || _location.Equals(new Point(-1, -1)))
+                if (_location.Equals(new Point(-1, -1)))
                     Location = new Point(X, Y);
                 return _location;
             }
