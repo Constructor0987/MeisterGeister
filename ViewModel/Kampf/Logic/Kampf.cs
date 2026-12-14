@@ -314,8 +314,11 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             }
 
             ManöverInfo nextManöver = null;
+            // Immer das erste Manöver: Es gehört zum Kämpfer an der Reihe und wird unten aus der Liste entfernt. Das
+            // Kennzeichen IsAnDerReihe taugt nicht zur Suche, nach einem Phasenwechsel (zum Beispiel durch Schaden)
+            // kann noch ein früher markiertes Manöver in der Liste stehen.
             if (lstMI.Count > 1)
-                nextManöver = lstMI[lstMI.IndexOf(lstMI.FirstOrDefault(t => t.IsAnDerReihe)) + 1];
+                nextManöver = lstMI[0];
 
             Smi.ToList().ForEach(delegate (ManöverInfo mi) { mi.IsAnDerReihe = false; });
 
