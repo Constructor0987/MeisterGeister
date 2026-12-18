@@ -507,6 +507,10 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
             if (args.Action == NotifyCollectionChangedAction.Remove)
             {
                 InitiativListe.RemoveAll(mi => args.OldItems.Contains(mi.Manöver.Ausführender));
+                // Auch aus der laufenden Phase streichen, sonst kommt er noch an die Reihe. Der Kämpfer an der Reihe
+                // bleibt vorn stehen: Das nächste Next() entfernt ihn dort selbst (RemoveAt(0)).
+                lstKämpferGleicheIni.RemoveAll(ki => args.OldItems.Contains(ki) && ki != AktIniKämpfer);
+                lstMI.RemoveAll(mi => args.OldItems.Contains(mi.Manöver.Ausführender));
             }
             else if (args.Action == NotifyCollectionChangedAction.Add)
             {
