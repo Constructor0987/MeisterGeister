@@ -466,7 +466,22 @@ namespace MeisterGeister.ViewModel.Kampf.Logic
         {
             KampfEnde();
             AktuelleAktionszeit = default(ZeitImKampf);
+            foreach (ManöverInfo mi in InitiativListe)
+                mi.IsAnDerReihe = false;
             InitiativListe.Clear();
+
+            // Reste der laufenden Phase gehören zum alten Kampf: Sonst bleibt ein alter Kämpfer an der Reihe
+            // und die Reihenfolge der neuen Initiativen wird übergangen.
+            lstKämpferGleicheIni.Clear();
+            lstMI.Clear();
+            if (AktIniKämpfer != null)
+            {
+                if (AktIniKämpfer.Kämpfer is Wesen aktWesen)
+                    aktWesen.IsAnDerReihe = false;
+                AktIniKämpfer = null;
+            }
+            AktiverManöverInfo = null;
+            AktIniLängereHandlung = null;
 
             Kampfrunde = 0;
 
